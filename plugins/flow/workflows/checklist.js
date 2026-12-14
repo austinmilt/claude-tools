@@ -395,8 +395,19 @@ const statusLine = needsLook.length === 0
   ? 'APPROVED'
   : `NITS & BLOCKERS on ${needsLook.map(r => r.itemId).join(', ')}`
 
+// relayInstructions travel with the result so any repository's main session relays the round the same way.
+const relayInstructions = [
+  'Relay this round to the user as follows, and do not commit, push, fix findings or start the next round.',
+  '1. The round summary: one entry per `digest` row, in the order given — item, spec sections, mock, what landed, files, verification, review verdict, deviations, hand-off dry-run (omit null fields).',
+  '2. The commit groups from each `completed[].commitGroups`, verbatim in this format: "Group N" / "message: <message>" / "files:" / one path per line.',
+  '3. Every `completed[].review` with verdict "concerns", prominently and most severe first, with its issues; then every `handoffGaps` entry (each is a producer change the consumer needs).',
+  '4. The items in `deferredToNextRound`, by id (say which halted on a failure, from `haltedByFailure`).',
+  '5. End the message with `statusLine` verbatim as its own final line, with nothing after it.',
+].join('\n')
+
 // digest: one compact row per item, in the order the items ran, for the main session to relay to the user verbatim.
 return {
+  relayInstructions,
   statusLine,
   digest: completed.map(r => ({
     item: `${r.itemId}: ${r.item.title}`,
