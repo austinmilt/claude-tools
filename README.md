@@ -13,6 +13,7 @@ A spec-driven feature flow, where each stage needs less of your attention than t
 
 These skills support the stages:
 
+- **`/flow:onboard`** creates or refreshes the repository's `.claude/flow.md` by researching the repository and then interviewing you (see below).
 - **`/flow:review-loop <doc>`** runs adversarial review passes on a proposal or plan. Stages 1 and 2 run it automatically.
 - **`/flow:fold-resolutions <doc>`** applies your `**Resolution:**` answers to a document and strips the review sections.
 - **`/flow:design-comments <doc>`** applies your comments on mock artifacts to the mocks and to the document.
@@ -42,7 +43,7 @@ Run `/plugin marketplace update claude-tools` to pick up new versions.
 
 ## Configure a repository
 
-The plugin supplies the process. Each repository supplies its own facts in **`.claude/flow.md`**:
+The plugin supplies the process. Each repository supplies its own facts in **`.claude/flow.md`**. Run **`/flow:onboard`** to create it: it researches the repository, drafts every section with evidence, and then interviews you to confirm the draft and fill the gaps. Run it again later to refresh the file. The file holds:
 
 - its domains: directory, implementing agent, producer or consumer role, conventions file, compile check, full-suite command, and an optional checklist-rules addendum;
 - its design documents and non-negotiables;
@@ -50,6 +51,6 @@ The plugin supplies the process. Each repository supplies its own facts in **`.c
 - how mocks are made;
 - any extra review checks.
 
-Start from [`plugins/flow/templates/flow.md`](plugins/flow/templates/flow.md). Domain agents and project-specific skills, such as a design-scenes renderer, stay in the repository's own `.claude/`.
+To write it by hand instead, start from [`plugins/flow/templates/flow.md`](plugins/flow/templates/flow.md). Domain agents and project-specific skills, such as a design-scenes renderer, stay in the repository's own `.claude/`.
 
 The flow works best when the repository's CLAUDE.md states the conventions that reviews enforce. Examples include no unwired surface, no tests for removed behavior, unchanged behavior keeping its existing tests, and never referencing working documents from committed code.
