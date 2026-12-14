@@ -1,0 +1,14 @@
+{
+  "name": "claude-tools",
+  "owner": {
+    "name": "Austin Milt"
+  },
+  "description": "Austin Milt's Claude Code plugins.",
+  "plugins": [
+    {
+      "name": "flow",
+      "source": "./plugins/flow",
+      "description": "Proposal \u00e2\u2020\u2019 spec \u00e2\u2020\u2019 checklist \u00e2\u2020\u2019 reviewed execution: a spec-driven feature flow for Claude Code."
+    }
+  ]
+}
