@@ -1,6 +1,6 @@
 {
   "name": "flow",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Proposal → spec → checklist → reviewed execution: a spec-driven feature flow for Claude Code.",
   "author": { "name": "Austin Milt" }
 }
