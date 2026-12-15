@@ -1,6 +1,6 @@
 ---
 name: checklist-goal
-description: Run a CHECKLIST.md to completion unattended — loop the `flow:checklist` workflow round after round, fix review findings, commit each approved round, stop only for true blockers that need the user, and finish with a short report of significant decisions and the places that deserve careful review.
+description: Run a CHECKLIST.md to completion unattended — loop the `flow:checklist` workflow round after round, fix review findings, commit each approved round onto a stacked branch per PR, stop only for true blockers that need the user, and finish with a short report of significant decisions and the places that deserve careful review.
 argument-hint: "<checklist-path> [maxItems]"
 ---
 
@@ -17,7 +17,7 @@ Done means all of these hold:
 - the checklist holds no `###` item;
 - every item's reviewer verdict, after fixes, is `approve` with no unresolved issue other than one a still-pending item closes as written;
 - every hand-off dry-run reports no gaps;
-- every change is committed;
+- every change is committed, on the branch of the PR it belongs to;
 - the final full test run (step 6) passes.
 
 Keep looping until the goal holds or a true blocker stops you. Never declare done on a partial state, and never silently drop an item, a finding or a failing test to reach done.
@@ -34,6 +34,7 @@ True blockers:
 - Verification still fails after two fix attempts on the same item, or the failure looks environmental (database down, missing credential, toolchain) rather than code.
 - Remaining items exist but none is eligible (dependency deadlock), or the checklist is malformed.
 - A round touched a file that was already dirty before this run started (its uncommitted pre-existing changes would be mixed into a commit).
+- A round's items belong to more than one PR, the PR map is malformed (a PR stacks on a PR listed after it, an item names a PR the map lacks), or a branch switch at a PR boundary fails.
 
 Not blockers — decide yourself: naming, file placement and test structure that follow established patterns; fixing a clear convention violation; a mechanical nit; choosing between two equivalent implementations the spec does not distinguish.
 
@@ -43,15 +44,18 @@ Not blockers — decide yourself: naming, file placement and test structure that
 
 1. Read the checklist and its `Source spec:` document's **Inherited decisions** so you can judge fixes against them.
 2. Run `git status --porcelain` and record the result as the **baseline**: files dirty before this run. They are never staged by this skill.
-3. If the current branch is the main branch, create a branch named after the checklist's feature before the first commit.
+3. Read the checklist's `## PR map` and record the **starting branch** (the branch checked out now). Each PR gets its own branch, `<feature>/pr-<n>-<short title slug>`, created when its first round starts (step 1) from the branch of the PR it stacks on, or from the starting branch when it stacks on the main branch. If the checklist has no PR map (written before PR splits existed), treat the whole checklist as one PR: create one branch named after the feature when the starting branch is the main branch, otherwise commit to the starting branch.
 4. Create the **ledger** next to the checklist: `<checklist-name>.goal-log.md` (a local working document, never committed). It survives context compaction, so write to it as you go, not at the end. Sections:
    - **Decisions** — every call you made that the spec did not dictate, and every user answer.
    - **Review attention** — anything not confidently correct (see step 7 for what qualifies).
-   - **Rounds** — one line per round: items, verdicts, commit SHAs.
+   - **PRs** — one line per PR: id, branch, base branch, status (pending, in progress, done), commit range.
+   - **Rounds** — one line per round: PR, items, verdicts, commit SHAs.
 
-   If the ledger already exists, this is a resumed run: read it and continue.
+   If the ledger already exists, this is a resumed run: read it, switch to the branch of the PR in progress, and continue.
 
 ### 1. Run a round
+
+Before the round, look at which PR the next eligible items belong to (their `**PR:**` lines; the PR map gives the order). The checklist gates each PR on the previous PR's close item, so a round never spans two PRs. If that PR has no branch yet, the previous PR is finished and committed: create the new PR's branch from its base (`git switch -c <branch> <base branch>`), and record it in the ledger's **PRs** section. Hand-off items (`**PR:** none`) run on the last PR's branch and commit nothing.
 
 Invoke the `Workflow` tool with the `flow:checklist` workflow and `{ path, maxItems }` (or the bare path). Wait for its notification; do not poll.
 
@@ -85,15 +89,15 @@ For each `handoffGaps` entry: if the spec already defines what is missing, have 
 
 Only once every item from the round has a clean review and no open gaps:
 
-1. `git status --porcelain`. Every changed file not in the baseline must land in a commit. Local working documents (`*PLAN*.md`, `*CHECKLIST*.md`, `*TEST_PLAN*.md`, `PROPOSAL*.md`, `*.review.md`, the ledger, hand-off drafts) are never staged. A baseline file that the round also touched is a true blocker.
+1. Confirm the current branch is the branch of the round's PR. `git status --porcelain`. Every changed file not in the baseline must land in a commit. Local working documents (`*PLAN*.md`, `*CHECKLIST*.md`, `*TEST_PLAN*.md`, `PROPOSAL*.md`, `*.review.md`, the ledger, hand-off drafts) are never staged. A baseline file that the round also touched is a true blocker.
 2. Commit each of the round's `commitGroups` in order, staging only its listed files by explicit path (never `git add -A` or `git add .`). Put fix-agent changes in the group they fix; if they span groups, a separate follow-up commit is fine. Any remaining changed file goes in the group it belongs to by content.
-3. Messages follow the repository's existing commit style and the user's own instructions about commit messages and trailers (CLAUDE.md files, memory). Do not reference the checklist, plan, spec or item ids in messages.
+3. Messages follow the repository's existing commit style and the user's own instructions about commit messages and trailers (CLAUDE.md files, memory). Do not reference the checklist, plan, spec, item ids or PR ids in messages.
 4. Do not run an end-to-end app verification unless the user's instructions require one before committing. Do not push.
-5. Record the SHAs in the ledger's **Rounds** section, then go back to step 1.
+5. Record the SHAs in the ledger's **Rounds** section. If the round completed its PR's close item (no `###` item with that PR remains), mark the PR done in the **PRs** section with its commit range. Then go back to step 1.
 
 ### 6. Final gate
 
-When no item remains, run the full test suite of every domain this run touched, using the domain's full-suite command from the flow config (per-item verification was scoped, so cross-item regressions show up only here). Also grep for surface discipline: every symbol the run declared has a production caller. Fix failures as in step 3; commit the fixes. A failure you cannot attribute or fix within two attempts is a true blocker.
+When no item remains, run the full test suite of every domain this run touched, using the domain's full-suite command from the flow config, on every **leaf branch** — a PR branch no other PR stacks on (each PR's close item ran the suite on its own branch, but this run's fixes may have landed after). Also grep for surface discipline: every symbol the run declared has a production caller. Fix failures as in step 3 and commit each fix on the branch of the earliest PR whose code it corrects; when that is not the leaf, rebase the PRs stacked above it onto the fixed branch (`git rebase --onto`), and treat a rebase conflict as a true blocker. A failure you cannot attribute or fix within two attempts is a true blocker.
 
 Leave the checklist (now just its Track map and tables) and the ledger in place for the user.
 
@@ -114,4 +118,4 @@ Write the final report from the ledger. It is for a busy reviewer deciding where
 
 Do not list things that are fine. If a section has nothing, say "None." An empty list is a fine outcome; padding it is not.
 
-Then: commits made (count and range), the branch, and the ledger path. End with one line: `GOAL MET` or `STOPPED: <reason>`.
+Then: the PR stack, one line per PR — branch, base branch, commit count, and the scenarios it lands (from the PR map) — so the user can push the branches and open the PRs in order, each against its base branch; then the ledger path. Do not push or open PRs yourself. End with one line: `GOAL MET` or `STOPPED: <reason>`.

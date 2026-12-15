@@ -8,7 +8,7 @@ A spec-driven feature flow, where each stage needs less of your attention than t
 
 1. **`/flow:proposal <feature>`** writes `PROPOSAL.md`, a PRD-level document with user stories, surfaces and low-fidelity mocks, the impact on each domain, and the compatibility stance. You review it closely.
 2. **`/flow:plan-md <proposal or request>`** writes `<domain>/PLAN-<feature>.md`, a technical spec for one domain. It holds Given/When/Then acceptance scenarios, design decisions and contracts, plus a consumer contract when other domains build against this one. You review it moderately.
-3. **`/flow:plan-to-checklist <plan>`** writes `CHECKLIST-<feature>.md`, a set of TDD-ordered, parallel-tracked items with a traceability table. A fresh reviewer gates it, and you do not review it.
+3. **`/flow:plan-to-checklist <plan>`** writes `CHECKLIST-<feature>.md`, a set of TDD-ordered, parallel-tracked items grouped into small stacked PRs, with a traceability table. You confirm the PR split; a fresh reviewer gates the rest, and you do not review the items.
 4. **`flow:checklist` workflow** runs a few items per round. Each item gets an implementer agent and then an adversarial reviewer. When a hand-off is written, a consumer agent dry-runs it. You commit between rounds.
 
 These skills support the stages:
@@ -17,7 +17,7 @@ These skills support the stages:
 - **`/flow:review-loop <doc>`** runs adversarial review passes on a proposal or plan. Stages 1 and 2 run it automatically.
 - **`/flow:fold-resolutions <doc>`** applies your `**Resolution:**` answers to a document and strips the review sections.
 - **`/flow:design-comments <doc>`** applies your comments on mock artifacts to the mocks and to the document.
-- **`/flow:checklist-goal <checklist>`** runs a checklist to completion unattended: it fixes findings and commits each round.
+- **`/flow:checklist-goal <checklist>`** runs a checklist to completion unattended: it fixes findings and commits each round, one stacked branch per PR.
 
 All of these documents are local working files and are never committed.
 
