@@ -30,8 +30,10 @@ const ITEMS_SCHEMA = {
           handoffPath: { type: 'string', description: 'From a "**Hand-off:** <path> for <agent>; proposal <path>" line: the hand-off document path. Empty string if the item has no such line.' },
           handoffConsumer: { type: 'string', description: 'From the same line: the consumer agent name. Empty string if none.' },
           proposalPath: { type: 'string', description: 'From the same line: the proposal path. Empty string if none or "none".' },
+          noChangesExpected: { type: 'boolean', description: 'True if the item carries a "**Changes:** none expected" line, or is plainly a check-only item that should edit no code: a PR close item that runs the full suite, or a PR item that opens the pull request' },
+          opensPr: { type: 'boolean', description: 'True if the item\'s job is to push the branch and open (create) the pull request for its PR' },
         },
-        required: ['id', 'track', 'title', 'fullText', 'agentType', 'spec', 'mock', 'complex', 'handoffPath', 'handoffConsumer', 'proposalPath'],
+        required: ['id', 'track', 'title', 'fullText', 'agentType', 'spec', 'mock', 'complex', 'handoffPath', 'handoffConsumer', 'proposalPath', 'noChangesExpected', 'opensPr'],
         additionalProperties: false,
       },
     },
@@ -164,6 +166,8 @@ For each eligible item, extract:
 - mock: the value after "**Mock:**" if present, empty string otherwise
 - complex: true ONLY if the item explicitly leaves an architectural or design decision unresolved for the implementer to make. If the item states what to build, where, and how to verify it, it is NOT complex — regardless of how technically sophisticated the work is
 - handoffPath, handoffConsumer, proposalPath: from a "**Hand-off:** <path> for <agent>; proposal <path>" line if the item has one (proposalPath empty when it says "none"); empty strings otherwise
+- noChangesExpected: true if the item has a "**Changes:** none expected" line, or is plainly a check that should edit no code — a PR's close item (runs the full suite to confirm the PR is complete) or its PR item (pushes the branch and opens the pull request); false otherwise
+- opensPr: true if the item's job is to push the branch and open the pull request; false otherwise
 
 List eligible items in the order their tracks appear in the Track map table (the checklist author ordered the map by what should land first). Also return specPath: the path on the "Source spec:" line directly under the checklist title, or an empty string if there is none.
 
@@ -246,7 +250,7 @@ ${specContext}${mockContext(item)}## Instructions
    - You are the only agent working in your track (the workflow runs one item per track at a time), so pruning your own track is safe. NEVER delete or edit another track's section, a track section that still holds an item, the Track map table, the instructions block, or any shared execution-notes / "Out of scope" section.
    - Report the outcome as \`trackPruned\`: "not-last-item", "track-deleted", or "not-deleted".
 6. Do NOT edit any PLAN.md or TEST_PLAN.md file. Do NOT edit the Traceability table or the Track map in the checklist.
-7. Do NOT stage, commit, or push any changes. Do NOT run git add, git commit, or git push.
+7. Do NOT stage, commit, or push any changes. Do NOT run git add, git commit, or git push.${item.opensPr ? ` **Exception for this item:** it opens the pull request, so push the current branch and create the PR exactly as the item says (\`gh pr create --base <base branch>\`, or report the PR the branch already has). Still stage and commit nothing: if the working tree holds uncommitted changes outside the local working documents (PROPOSAL, PLAN, CHECKLIST, HANDOFF, TEST_PLAN files and \`*.goal-log.md\`), or the current branch is the main branch, push nothing and report verification as failed. Report the PR URL in \`whatLanded\` and return empty commit groups.` : ''}
 8. Do NOT proceed to the next checklist item. You are implementing this single item only.
 9. You are the only agent working in this tree right now, so you may compile and run tests freely. The tree may already hold uncommitted changes from checklist items that ran earlier in this round (other tracks' work). Do NOT revert, reformat, or "fix" those changes, and only touch files needed for YOUR item. If one of those earlier changes breaks your compilation or tests, do not repair it: report it in \`notes\`, naming the file and the error, and report verification as failed.
 10. Return structured output with: itemId "${item.id}", commit groups (suggested groupings for the USER to commit later — you do not commit), whether verification passed, verificationEvidence (commands + outcomes), whatLanded (one plain-language sentence for the user), deviations (anything built differently from the spec, with reasons, or empty), itemDeleted (whether you deleted the item from the checklist), trackPruned (whether yours was the last item in its track and whether you deleted the track section), and any notes about issues or decisions.`,
@@ -260,7 +264,8 @@ function reviewItem(impl, item) {
     if (files.length === 0 && item.handoffPath) {
       files.push(item.handoffPath)
     }
-    if (files.length === 0) {
+    // A check-only item (a PR's close item or PR item) legitimately changes nothing.
+    if (files.length === 0 && !item.noChangesExpected) {
       return { ...impl, item, review: { verdict: 'concerns', oneLiner: `Item ${item.id} reported no changed files.`, issues: [{ file: checklistPath, summary: `Item ${item.id} reported no changed files`, severity: 'blocker' }] } }
     }
     return agent(
@@ -272,8 +277,12 @@ ${item.fullText}
 
 ## Files the implementer claims to have changed
 
-${files.join('\n')}
+${files.length > 0 ? files.join('\n') : '(none — this item is expected to change no code)'}
+${item.noChangesExpected ? `
+## Check-only item
 
+This item is expected to change no code: it is a final check on its PR${item.opensPr ? ' that pushes the branch and opens the pull request' : ' that runs the full suite'}. Do NOT raise any "nit" for it: report only blockers and should-fix issues. Confirm its verification really ran and passed${item.opensPr ? ': run `gh pr view` and confirm the PR is open against the base branch the item names, that its title and body carry no checklist, plan or spec shorthand, and that the pushed branch matches the local branch' : ''}. If it did change files, review those files as below.
+` : ''}
 ## Implementer's verification claim
 
 verificationPassed: ${impl.verificationPassed}
@@ -326,7 +335,14 @@ Report only material findings — do not pad the issues list to look thorough. A
         effort: item.complex ? 'high' : 'medium',
         schema: REVIEW_SCHEMA,
       }
-    ).then(review => ({ ...impl, item, review }))
+    ).then(review => {
+      // A check-only item gets no nits, even if the reviewer raised some anyway.
+      if (review && item.noChangesExpected) {
+        const issues = (review.issues || []).filter(i => i.severity !== 'nit')
+        review = { ...review, issues, verdict: issues.length === 0 ? 'approve' : review.verdict }
+      }
+      return { ...impl, item, review }
+    })
 }
 
 // The producer is only "done" when each consumer can build its surfaces from the hand-off, so a fresh

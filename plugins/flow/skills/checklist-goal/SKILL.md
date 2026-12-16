@@ -17,7 +17,7 @@ Done means all of these hold:
 - the checklist holds no `###` item;
 - every item's reviewer verdict, after fixes, is `approve` with no unresolved issue other than one a still-pending item closes as written;
 - every hand-off dry-run reports no gaps;
-- every change is committed, on the branch of the PR it belongs to;
+- every change is committed, on the branch of the PR it belongs to, and every PR is open against its base branch (each PR's PR item opened it);
 - the final full test run (step 6) passes.
 
 Keep looping until the goal holds or a true blocker stops you. Never declare done on a partial state, and never silently drop an item, a finding or a failing test to reach done.
@@ -55,7 +55,7 @@ Not blockers — decide yourself: naming, file placement and test structure that
 
 ### 1. Run a round
 
-Before the round, look at which PR the next eligible items belong to (their `**PR:**` lines; the PR map gives the order). The checklist gates each PR on the previous PR's close item, so a round never spans two PRs. If that PR has no branch yet, the previous PR is finished and committed: create the new PR's branch from its base (`git switch -c <branch> <base branch>`), and record it in the ledger's **PRs** section. Hand-off items (`**PR:** none`) run on the last PR's branch and commit nothing.
+Before the round, look at which PR the next eligible items belong to (their `**PR:**` lines; the PR map gives the order). The checklist gates each PR on the previous PR's PR item, so a round never spans two PRs. If that PR has no branch yet, the previous PR is finished and committed: create the new PR's branch from its base (`git switch -c <branch> <base branch>`), and record it in the ledger's **PRs** section. Hand-off items (`**PR:** none`) run on the last PR's branch and commit nothing. A PR item runs in the round after its close item's round was committed; it pushes the branch and opens the PR, so its round has nothing to commit.
 
 Invoke the `Workflow` tool with the `flow:checklist` workflow and `{ path, maxItems }` (or the bare path). Wait for its notification; do not poll.
 
@@ -92,12 +92,12 @@ Only once every item from the round has a clean review and no open gaps:
 1. Confirm the current branch is the branch of the round's PR. `git status --porcelain`. Every changed file not in the baseline must land in a commit. Local working documents (`*PLAN*.md`, `*CHECKLIST*.md`, `*TEST_PLAN*.md`, `PROPOSAL*.md`, `*.review.md`, the ledger, hand-off drafts) are never staged. A baseline file that the round also touched is a true blocker.
 2. Commit each of the round's `commitGroups` in order, staging only its listed files by explicit path (never `git add -A` or `git add .`). Put fix-agent changes in the group they fix; if they span groups, a separate follow-up commit is fine. Any remaining changed file goes in the group it belongs to by content.
 3. Messages follow the repository's existing commit style and the user's own instructions about commit messages and trailers (CLAUDE.md files, memory). Do not reference the checklist, plan, spec, item ids or PR ids in messages.
-4. Do not run an end-to-end app verification unless the user's instructions require one before committing. Do not push.
-5. Record the SHAs in the ledger's **Rounds** section. If the round completed its PR's close item (no `###` item with that PR remains), mark the PR done in the **PRs** section with its commit range. Then go back to step 1.
+4. Do not run an end-to-end app verification unless the user's instructions require one before committing. Do not push: only a PR item pushes.
+5. Record the SHAs in the ledger's **Rounds** section. If the round completed its PR's PR item (no `###` item with that PR remains), mark the PR done in the **PRs** section with its commit range and PR URL. Then go back to step 1.
 
 ### 6. Final gate
 
-When no item remains, run the full test suite of every domain this run touched, using the domain's full-suite command from the flow config, on every **leaf branch** — a PR branch no other PR stacks on (each PR's close item ran the suite on its own branch, but this run's fixes may have landed after). Also grep for surface discipline: every symbol the run declared has a production caller. Fix failures as in step 3 and commit each fix on the branch of the earliest PR whose code it corrects; when that is not the leaf, rebase the PRs stacked above it onto the fixed branch (`git rebase --onto`), and treat a rebase conflict as a true blocker. A failure you cannot attribute or fix within two attempts is a true blocker.
+When no item remains, run the full test suite of every domain this run touched, using the domain's full-suite command from the flow config, on every **leaf branch** — a PR branch no other PR stacks on (each PR's close item ran the suite on its own branch, but this run's fixes may have landed after). Also grep for surface discipline: every symbol the run declared has a production caller. Fix failures as in step 3 and commit each fix on the branch of the earliest PR whose code it corrects and push that branch (its PR is already open); when that is not the leaf, rebase the PRs stacked above it onto the fixed branch (`git rebase --onto`) and push each rebased branch with `git push --force-with-lease`, and treat a rebase conflict as a true blocker. A failure you cannot attribute or fix within two attempts is a true blocker.
 
 Leave the checklist (now just its Track map and tables) and the ledger in place for the user.
 
@@ -118,4 +118,4 @@ Write the final report from the ledger. It is for a busy reviewer deciding where
 
 Do not list things that are fine. If a section has nothing, say "None." An empty list is a fine outcome; padding it is not.
 
-Then: the PR stack, one line per PR — branch, base branch, commit count, and the scenarios it lands (from the PR map) — so the user can push the branches and open the PRs in order, each against its base branch; then the ledger path. Do not push or open PRs yourself. End with one line: `GOAL MET` or `STOPPED: <reason>`.
+Then: the PR stack, one line per PR — PR URL, branch, base branch, commit count, and the scenarios it lands (from the PR map); then the ledger path. Never merge a PR. End with one line: `GOAL MET` or `STOPPED: <reason>`.
