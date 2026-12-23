@@ -30,10 +30,8 @@ const ITEMS_SCHEMA = {
           handoffPath: { type: 'string', description: 'From a "**Hand-off:** <path> for <agent>; proposal <path>" line: the hand-off document path. Empty string if the item has no such line.' },
           handoffConsumer: { type: 'string', description: 'From the same line: the consumer agent name. Empty string if none.' },
           proposalPath: { type: 'string', description: 'From the same line: the proposal path. Empty string if none or "none".' },
-          noChangesExpected: { type: 'boolean', description: 'True if the item carries a "**Changes:** none expected" line, or is plainly a check-only item that should edit no code: a PR item that audits the PR\'s wiring, opens the pull request and runs the full suite' },
-          opensPr: { type: 'boolean', description: 'True if the item\'s job is to push the branch and open (create) the pull request for its PR, typically after a wiring audit and before running the full suite' },
         },
-        required: ['id', 'track', 'title', 'fullText', 'agentType', 'spec', 'mock', 'complex', 'handoffPath', 'handoffConsumer', 'proposalPath', 'noChangesExpected', 'opensPr'],
+        required: ['id', 'track', 'title', 'fullText', 'agentType', 'spec', 'mock', 'complex', 'handoffPath', 'handoffConsumer', 'proposalPath'],
         additionalProperties: false,
       },
     },
@@ -166,8 +164,6 @@ For each eligible item, extract:
 - mock: the value after "**Mock:**" if present, empty string otherwise
 - complex: true ONLY if the item explicitly leaves an architectural or design decision unresolved for the implementer to make. If the item states what to build, where, and how to verify it, it is NOT complex — regardless of how technically sophisticated the work is
 - handoffPath, handoffConsumer, proposalPath: from a "**Hand-off:** <path> for <agent>; proposal <path>" line if the item has one (proposalPath empty when it says "none"); empty strings otherwise
-- noChangesExpected: true if the item has a "**Changes:** none expected" line, or is plainly a check that should edit no code — a PR's PR item (audits the PR's wiring, pushes the branch and opens the pull request, then runs the full suite to confirm the PR is complete); false otherwise
-- opensPr: true if the item's job is to push the branch and open the pull request (even when it also runs a wiring audit and the full suite); false otherwise
 
 List eligible items in the order their tracks appear in the Track map table (the checklist author ordered the map by what should land first). Also return specPath: the path on the "Source spec:" line directly under the checklist title, or an empty string if there is none.
 
@@ -182,6 +178,12 @@ if (!parsed || !parsed.items || parsed.items.length === 0) {
 
 const specPath = parsed.specPath || ''
 const eligible = parsed.items
+// A pull-request item is marked by the script, never by an agent's judgment: only an item holding a whole
+// line that reads "**Changes:** none expected" may push, report no changed files and go without nits.
+// Matching the whole line keeps an item that quotes it inside a sentence or a step from being taken for one.
+for (const item of eligible) {
+  item.isPrItem = (item.fullText || '').split(/\r?\n/).some(line => line.trim() === '**Changes:** none expected')
+}
 const selected = eligible.slice(0, maxItems)
 const deferred = eligible.slice(maxItems)
 log(`Found ${eligible.length} eligible item(s): ${eligible.map(i => i.id).join(', ')}`)
@@ -244,22 +246,23 @@ ${specContext}${mockContext(item)}## Instructions
 2. Follow TDD discipline:
    - If the item is a test-writing step ([TESTS] or "Red Phase"): write tests that compile but fail against stubs. Do NOT write production implementation code.
    - If the item is an implementation step ([IMPLEMENTATION] or "Green Phase"): write the minimum code to make previously-written tests pass.
-3. Run the verification steps from the Verification section. Record the exact commands and their outcomes — you must report them as verificationEvidence.
+3. Run the verification steps from the Verification section${item.isPrItem ? ' (this pull-request item has none: run the procedure and its verification in point 7)' : ''}. Record the exact commands and their outcomes — you must report them as verificationEvidence.
 4. After your verification passes, delete this item's section from the checklist file at "${checklistPath}": everything from this item's ### heading through the end of its content, including the trailing "---" separator if one immediately follows it. Use a targeted Edit string replacement anchored on this item's exact text — NEVER rewrite or re-save the whole checklist file. If your verification FAILED, leave the item in place.
 5. **If yours was the last item in its track, delete the whole track section too.** A \`## Track …\` section exists only to hold its items; once they are gone it describes work that no longer exists, and every later implementer and reviewer reads its prose as if it were live. So immediately after deleting your item, re-read "${checklistPath}" and check whether ANY \`###\` item anywhere in the file still belongs to your track ("${item.track}"). If none does, delete that track's \`## Track …\` heading and all prose under it — plus any "(continued)" or continuation section for the same track elsewhere in the file — as further targeted Edits. When you are done, the only places your track may still appear are its row in the Track map table and any \`**Depends on:**\` line naming one of its ids.
    - You are the only agent working in your track (the workflow runs one item per track at a time), so pruning your own track is safe. NEVER delete or edit another track's section, a track section that still holds an item, the Track map table, the instructions block, or any shared execution-notes / "Out of scope" section.
    - Report the outcome as \`trackPruned\`: "not-last-item", "track-deleted", or "not-deleted".
 6. Do NOT edit any PLAN.md or TEST_PLAN.md file. Do NOT edit the Traceability table or the Track map in the checklist.
-7. Do NOT stage, commit, or push any changes. Do NOT run git add, git commit, or git push.${item.opensPr ? ` **Exception for this item:** it opens the pull request, so push the current branch and create the PR exactly as the item says (\`gh pr create --base <base branch>\`, or report the PR the branch already has). Work in this order, whatever order the item text lists its steps in:
+7. Do NOT stage, commit, or push any changes. Do NOT run git add, git commit, or git push.${item.isPrItem ? ` **Exception for this item:** it is a pull-request item. It lists only its **Base**, **Title**, **Body** and **Surfaces to audit**, with no steps of its own: this workflow supplies its whole procedure. Push the current branch and open its pull request (\`gh pr create --base <effective base>\` with the item's **Title** and **Body**, or report the PR the branch already has), working in this order:
    a. **Preflight.** If the working tree holds uncommitted changes outside the local working documents (PROPOSAL, PLAN, CHECKLIST, HANDOFF, TEST_PLAN files and \`*.goal-log.md\`), or the current branch is the main branch, push nothing and report verification as failed.
-   b. **Wiring audit, when the item asks for one.** Run it before pushing. If any surface the PR declared lacks its production writer or reader, push nothing, report the gap in \`notes\`, and report verification as failed. Do not fix it yourself.
-   c. **Push the branch and open the pull request** against the effective base (below).
-   d. **Run the full suite, when the item asks for it,** right after the PR is open, so the PR's CI build and the local suite run at the same time. Never wait on, poll or watch the PR's CI checks (no \`gh pr checks\`, no \`--watch\`). If the suite fails, fix whatever the PR broke, rerun it until green, and report the files you changed in your commit groups: they are committed and pushed after this round. Report verification as failed only when the suite stays red.
+   b. **Wiring audit, whenever the item lists surfaces.** Run it before pushing. For each surface under **Surfaces to audit**, grep that production (non-test) code both writes it and reads it, at the writer and reader the item names. When a surface's name no longer appears in the code, find it by the purpose the item states for it; a surface that was renamed but is still written and read is no gap. If any surface lacks its production writer or reader, push nothing, report the gap in \`notes\`, and report verification as failed. Do not fix it yourself.
+   c. **Push the branch and open the pull request** against the effective base (below), using the item's **Base**, **Title** and **Body**.
+   d. **Run the full suite, always,** right after the PR is open, so the PR's CI build and the local suite run at the same time. Its command is the **Full-suite command** in the flow config's **Domains** row whose directory holds "${checklistPath}". When that command is empty or starts with "none", run nothing: report the suite as skipped, with the reason the flow config gives after "none" (or that it gives none), and that does not fail the item. Never wait on, poll or watch the PR's CI checks (no \`gh pr checks\`, no \`--watch\`). If the suite fails, fix whatever the PR broke, rerun it until green, and report the files you changed in your commit groups: they are committed and pushed after this round. Report verification as failed only when the suite stays red.
    **Retarget past merged bases first — this overrides how the item text finds its base:** the base the item names may already have been merged further down the stack since the checklist was written, so it may no longer be open. Resolve the effective base before creating the PR:
    1. Find the base pull request in ANY state, never only open ones. If the item names the base by pull request title, look it up with \`gh pr list --state all --search 'in:title "<title>"' --json number,title,state,headRefName,baseRefName\` and keep the one whose title matches exactly. If it names a branch, use \`gh pr list --head <branch> --state all --json number,state,headRefName,baseRefName\` (newest first). An item whose own lookup searches only open pull requests and finds none has NOT failed: do this lookup instead.
    2. If that pull request is open, or the named branch has no pull request, the effective base is its branch. If it is merged, move to its \`baseRefName\` and repeat with that branch (\`gh pr list --head <branch> --state merged --json baseRefName --jq '.[0].baseRefName'\`) until reaching a branch with no merged pull request, or the repository's default branch (\`gh repo view --json defaultBranchRef --jq .defaultBranchRef.name\`). If PR 2 was merged into PR 1's branch, PR 3's base becomes PR 1's branch; if PRs 1 and 2 were both merged into the default branch, PR 3's base becomes the default branch.
    3. Fail verification over the base only when no pull request or branch matches what the item names, or the effective base is the current branch itself.
-   Create the PR with \`--base <effective base>\`; if the branch already has an open PR whose base differs, retarget it with \`gh pr edit --base <effective base>\`. Wherever the item's steps or Verification say "the base branch", read the effective base. Report any retarget (named base, effective base) in \`whatLanded\` and \`deviations\`. Still stage and commit nothing. Report the PR URL in \`whatLanded\`, and return empty commit groups unless the full suite forced a fix.` : ''}
+   Create the PR with \`--base <effective base>\`; if the branch already has an open PR whose base differs, retarget it with \`gh pr edit --base <effective base>\`. Wherever the item's steps or Verification say "the base branch", read the effective base. Report any retarget (named base, effective base) in \`whatLanded\` and \`deviations\`. Still stage and commit nothing. Report the PR URL in \`whatLanded\`, and return empty commit groups unless the full suite forced a fix.
+   **Verification.** The item has no Verification section: this procedure is its verification. It passes when the preflight passed, the wiring audit found no gap, \`gh pr view\` shows the PR open against the effective base, the pushed branch matched the local branch when it was pushed, and the full suite passed or was reported skipped because the flow config has no full-suite command. Report each of these in \`verificationEvidence\`.` : ''}
 8. Do NOT proceed to the next checklist item. You are implementing this single item only.
 9. You are the only agent working in this tree right now, so you may compile and run tests freely. The tree may already hold uncommitted changes from checklist items that ran earlier in this round (other tracks' work). Do NOT revert, reformat, or "fix" those changes, and only touch files needed for YOUR item. If one of those earlier changes breaks your compilation or tests, do not repair it: report it in \`notes\`, naming the file and the error, and report verification as failed.
 10. Return structured output with: itemId "${item.id}", commit groups (suggested groupings for the USER to commit later — you do not commit), whether verification passed, verificationEvidence (commands + outcomes), whatLanded (one plain-language sentence for the user), deviations (anything built differently from the spec, with reasons, or empty), itemDeleted (whether you deleted the item from the checklist), trackPruned (whether yours was the last item in its track and whether you deleted the track section), and any notes about issues or decisions.`,
@@ -273,8 +276,8 @@ function reviewItem(impl, item) {
     if (files.length === 0 && item.handoffPath) {
       files.push(item.handoffPath)
     }
-    // A check-only item (a PR's PR item) legitimately changes nothing.
-    if (files.length === 0 && !item.noChangesExpected) {
+    // A pull-request item only pushes and opens its PR, so it legitimately changes nothing.
+    if (files.length === 0 && !item.isPrItem) {
       return { ...impl, item, review: { verdict: 'concerns', oneLiner: `Item ${item.id} reported no changed files.`, issues: [{ file: checklistPath, summary: `Item ${item.id} reported no changed files`, severity: 'blocker' }] } }
     }
     return agent(
@@ -287,10 +290,10 @@ ${item.fullText}
 ## Files the implementer claims to have changed
 
 ${files.length > 0 ? files.join('\n') : '(none — this item is expected to change no code)'}
-${item.noChangesExpected ? `
-## Check-only item
+${item.isPrItem ? `
+## Pull-request item
 
-This item is expected to change no code: it is a final check on its PR${item.opensPr ? ' that audits its wiring, pushes the branch and opens the pull request, then runs the full suite' : ' that runs the full suite'}. Do NOT raise any "nit" for it: report only blockers and should-fix issues. Confirm its verification really ran and passed${item.opensPr ? ': confirm from the evidence that the wiring audit (when the item asks for one) ran before the push and the full suite (when the item asks for it) ran after the PR was opened and ended green, without rerunning the suite yourself and without waiting on the PR\'s CI checks; run `gh pr view` and confirm the PR is open against the effective base branch: the base the item names, or, when the PR of that branch was already merged, the branch it was merged into, followed down the stack until reaching an unmerged branch or the default branch (check with `gh pr list --head <base> --state merged --json baseRefName`). A PR left against a merged base is a blocker; a retarget the implementer reported is not a finding. Also confirm that its title and body carry no checklist, plan or spec shorthand, and that the pushed branch matches the local branch, apart from suite fixes the implementer reported, which are pushed once committed' : ''}. If it did change files, review those files as below.
+This item is a pull-request item: it audits its PR's wiring, pushes the branch, opens the pull request and runs the full suite, and is expected to change no code. Do NOT raise any "nit" for it: report only blockers and should-fix issues. Confirm its verification really ran and passed: confirm from the evidence that the preflight passed, that the wiring audit ran before the push whenever the item lists surfaces under **Surfaces to audit**, and that the full suite ran after the PR was opened and ended green, or was reported skipped because the flow config has no full-suite command, without rerunning the suite yourself and without waiting on the PR's CI checks; run \`gh pr view\` and confirm the PR is open against the effective base branch: the base the item names, or, when the PR of that branch was already merged, the branch it was merged into, followed down the stack until reaching an unmerged branch or the default branch (check with \`gh pr list --head <base> --state merged --json baseRefName\`). A PR left against a merged base is a blocker; a retarget the implementer reported is not a finding. Also confirm that its title and body carry no checklist, plan or spec shorthand, and that the pushed branch matches the local branch, apart from suite fixes the implementer reported, which are pushed once committed. If it did change files, review those files as below.
 ` : ''}
 ## Implementer's verification claim
 
@@ -345,8 +348,8 @@ Report only material findings — do not pad the issues list to look thorough. A
         schema: REVIEW_SCHEMA,
       }
     ).then(review => {
-      // A check-only item gets no nits, even if the reviewer raised some anyway.
-      if (review && item.noChangesExpected) {
+      // A pull-request item gets no nits, even if the reviewer raised some anyway.
+      if (review && item.isPrItem) {
         const issues = (review.issues || []).filter(i => i.severity !== 'nit')
         review = { ...review, issues, verdict: issues.length === 0 ? 'approve' : review.verdict }
       }
