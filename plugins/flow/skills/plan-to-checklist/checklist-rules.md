@@ -49,7 +49,7 @@ Read by the `flow:plan-to-checklist` skill for every plan. The plan's domain may
    > 11. **The line `**Changes:** none expected` marks a pull-request item, and nothing else.** A PR item edits no code when the PR is already sound; its reviewer raises no nits for it.
    ```
 
-6. **Describe the goal and approach, not the implementation.** Each item states *what* needs to happen and *why*, names the files to create or edit, and describes the shape of the change — but contains no copy-pasteable code blocks. The checklist is a set of directions, not a pre-written implementation.
+6. **Write each item as numbered steps, not the implementation.** Every item other than a pull-request or hand-off item gives numbered imperative steps that name the real files and types to create or edit. Where a named thing's name doesn't make clear what it is, the item says what it is. Where the item leaves a gap, it says why the gap is allowed, for example a surface that a later item in the same PR wires. It gives other reasons only where they change the work or must reach a code comment. It contains no implementation code: no copy-pasteable code blocks, because the agent writes the implementation. The checklist is a set of directions, not a pre-written implementation.
 
 7. **Don't over-split or under-split.** An item is a coherent unit of work — not "add one field" and not "rewrite the whole module". If a step touches 5+ files for the same logical reason (e.g. "remove the old fields from the model and fix all compilation errors"), that is one item. Test-writing and implementation are always separate items for the same behavioral change.
 
