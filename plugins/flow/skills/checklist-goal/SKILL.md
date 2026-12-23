@@ -1,6 +1,6 @@
 ---
 name: checklist-goal
-description: Run a CHECKLIST.md to completion unattended — loop the `flow:checklist` workflow round after round, fix review findings, commit each approved round onto a stacked branch per PR, stop only for true blockers that need the user, and finish with a short report of significant decisions and the places that deserve careful review.
+description: Run a CHECKLIST.md to completion unattended — loop the `flow:checklist` workflow round after round, fix review findings, commit each approved round onto a stacked branch per PR, stop only for true blockers that need the user, and finish with a short report that points to the ledger, which records the significant decisions and the places that deserve careful review.
 argument-hint: "<checklist-path> [maxItems]"
 ---
 
@@ -48,9 +48,9 @@ Not blockers — decide yourself: naming, file placement and test structure that
 2. Run `git status --porcelain` and record the result as the **baseline**: files dirty before this run. They are never staged by this skill.
 3. Read the checklist's `## PR map` and record the **starting branch** (the branch checked out now). Each PR gets its own branch, `<feature>/pr-<n>-<short title slug>`, created when its first round starts (step 1) from the branch of the PR it stacks on, or from the starting branch when it stacks on the main branch. If the checklist has no PR map (written before PR splits existed), treat the whole checklist as one PR: create one branch named after the feature when the starting branch is the main branch, otherwise commit to the starting branch.
 4. Create the **ledger** next to the checklist: `<checklist-name>.goal-log.md` (a local working document, never committed). It survives context compaction, so write to it as you go, not at the end. Sections:
-   - **Decisions** — every call you made that the spec did not dictate, and every user answer.
-   - **Review attention** — anything not confidently correct (see step 7 for what qualifies).
-   - **PRs** — one line per PR: id, branch, base branch, status (pending, in progress, done), commit range.
+   - **Decisions** — every call you made that the spec did not dictate, every user answer, and each deviation an implementer reports. Each entry that changes behavior, data, contracts or surfaces beyond what the spec dictated starts with `**Significant:**`.
+   - **Review attention** — anything not confidently correct. Qualifies: a reviewer finding you overruled; a finding that took two fix cycles, or whose fix changed the approach; a nit you left unfixed that a reviewer might reasonably push back on; a test that is hard to trust (mocks the thing it claims to test, asserts very little, or was rewritten to pass); verification that could not run fully (skipped suite, environment limitation); logic touching economy, privacy, location, auth or migrations where you are not certain it is right; anything you would personally double-check before merging. Each entry gives `file_path:line` and one sentence on why it deserves a look. Do not list things that are fine. If the section has nothing, say "None." An empty list is a fine outcome; padding it is not.
+   - **PRs** — one line per PR: id, branch, base branch, status (pending, in progress, done), commit range, PR URL, and the scenarios it lands (from the PR map).
    - **Rounds** — one line per round: PR, items, verdicts, commit SHAs.
 
    If the ledger already exists, this is a resumed run: read it, switch to the branch of the PR in progress, and continue.
@@ -95,7 +95,7 @@ Only once every item from the round has a clean review and no open gaps:
 2. Commit each of the round's `commitGroups` in order, staging only its listed files by explicit path (never `git add -A` or `git add .`). Put fix-agent changes in the group they fix; if they span groups, a separate follow-up commit is fine. Any remaining changed file goes in the group it belongs to by content.
 3. Messages follow the repository's existing commit style and the user's own instructions about commit messages and trailers (CLAUDE.md files, memory). Do not reference the checklist, plan, spec, item ids or PR ids in messages.
 4. Do not run an end-to-end app verification unless the user's instructions require one before committing. Do not push, except this: when the round ran its PR's PR item and the PR is open, push the PR's branch after committing whatever fixed its full suite (the PR item's own fixes or a repair from step 2). Do not wait on or watch the PR's CI checks.
-5. Record the SHAs in the ledger's **Rounds** section. If the round completed its PR's PR item (no `###` item with that PR remains), mark the PR done in the **PRs** section with its commit range and PR URL. Then go back to step 1.
+5. Record the SHAs in the ledger's **Rounds** section, and record each deviation the round's implementers reported under **Decisions**, starting with `**Significant:**` when it qualifies. If the round completed its PR's PR item (no `###` item with that PR remains), mark the PR done in the **PRs** section with its commit range and PR URL. Then go back to step 1.
 
 ### 6. Final gate
 
@@ -105,19 +105,4 @@ Leave the checklist (now just its Track map and tables) and the ledger in place 
 
 ### 7. Wrap up
 
-Write the final report from the ledger. It is for a busy reviewer deciding where to spend attention — short, and only what matters:
-
-**Significant decisions** — calls you or the user made that change behavior, data, contracts or surfaces beyond what the spec dictated, and every spec deviation an implementer reported. One line each: what was decided and why. Omit routine pattern-following choices.
-
-**Review carefully** — places that are not confidently correct, each with `file_path:line` and one sentence on why it deserves a look. Qualifies:
-- a reviewer finding you overruled;
-- a finding that took two fix cycles, or whose fix changed the approach;
-- a nit you left unfixed that a reviewer might reasonably push back on;
-- a test that is hard to trust (mocks the thing it claims to test, asserts very little, or was rewritten to pass);
-- verification that could not run fully (skipped suite, environment limitation);
-- logic touching economy, privacy, location, auth or migrations where you are not certain it is right;
-- anything you would personally double-check before merging.
-
-Do not list things that are fine. If a section has nothing, say "None." An empty list is a fine outcome; padding it is not.
-
-Then: the PR stack, one line per PR — PR URL, branch, base branch, commit count, and the scenarios it lands (from the PR map); then the ledger path. Never merge a PR. End with one line: `GOAL MET` or `STOPPED: <reason>`.
+Write the final report as the writing guide's **Budgets** section gives for checklist-goal's report. Read that row again now, because a long run may have compacted your earlier reading of the guide away. Never merge a PR.
