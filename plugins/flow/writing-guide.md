@@ -34,6 +34,8 @@ These rules apply to the checklists and hand-offs an executing agent acts on. Th
 - **Write every item other than a pull-request or hand-off item as numbered imperative steps.** The steps name the real files and types, and they read as a careful person would write them for a colleague, with no step left to interpretation. They add the context an agent needs that a person might leave out: what each named thing is when its name doesn't make that clear, and why any gap the item leaves is allowed, such as a surface a later item in the same pull request wires. Other reasons appear only where they change the work or must reach a code comment. The item contains no implementation code, because the agent writes the implementation.
 - **State a procedure once, in the workflow, and give each item only its own facts.** The `flow:checklist` workflow already carries every step an item type repeats. A copy in each item adds words the agent must read and can drift from the workflow's version.
 - **A pull-request item carries its base, title, body and surfaces to audit, and the line `**Changes:** none expected`.** The base is the pull request it stacks on, by title, or the main branch. The body says what the pull request lands and why, in plain words. Each surface to audit comes with what it is and the production code expected to write it and read it, so the audit can still find it by purpose if its name changed. The item has no steps and no Verification section, because the workflow supplies both.
+- **A hand-off is a contract, with no story around it.** It holds five parts: the consumer's needs, each with what serves it as built, or **Not served** with what is missing; each call's fields and their meaning; each refusal and error, with what the consumer must show; time and caching rules; and the producer scenarios the consumer must honor, which are those the plan's Consumer contract table names for that consumer's rows. The consumer's agent plans against these parts, and a story around them only adds reading.
+- **A hand-off item describes each thing to document by its purpose, and labels any name it gives as the name the checklist expected.** It is numbered steps, one per part of the hand-off, such as "the call that places a reservation, with its request and response fields". A checklist runs for days and implementers rename things, so the agent finds each thing as built and documents it under its current name. The item's verification then checks every name the written hand-off uses against the code, not a list fixed when the checklist was written. The item carries the whole contract form in its own steps, because the hand-off's writer runs inside the workflow and never sees this guide.
 
 ## Budgets
 
@@ -197,6 +199,28 @@ The item that opens the pull request for the same app's work on placing a reserv
 > **Changes:** none expected
 
 **What it shows:** it keeps only this pull request's facts, because the workflow carries the procedure, and says what each surface is and which code writes and reads it, so the audit knows what to look for.
+
+### Hand-off item
+
+The last item of the same app's backend checklist, which writes the frontend's hand-off.
+
+> ### H.1 — Hand-off: frontend
+>
+> **PR:** none — never committed
+> **Agent:** backend
+> **Depends on:** P8.pr
+> **Hand-off:** `frontend/HANDOFF-reservations.md` for frontend
+>
+> The frontend's agent builds every reservation screen from this document and the code it names. Describe the code as built, not what the plan intended. Where a step gives a name, that is the name the checklist expected: find the thing as built and write it under its current name. Give every entry a file path. Write no story around the parts.
+>
+> 1. **Needs.** For each frontend row in the Consumer contract table of `backend/PLAN-reservations.md`, name what serves it as built. If nothing serves a row, write **Not served** and what is missing. Never leave a row out.
+> 2. **Calls and fields.** Document each reservation call, with its request and response fields and what each means: the call that places a reservation (expected as `PlaceReservation`), the call that cancels one, and the call that reads a member's own reservations (expected as `ListMyReservations`).
+> 3. **Refusals and errors.** List every reason a reservation call can refuse, with the values it carries and what the app must show for it.
+> 4. **Time and caching.** State how pickup deadlines are written and which day the daily reservation limit counts. State what the app may cache and for how long, and what it must read fresh each time.
+> 5. **Scenarios.** Quote the scenarios the Consumer contract table names for the frontend's rows.
+> 6. **Check.** Every frontend row appears, as served or **Not served**. Every name the document uses is found in the code by grep.
+
+**What it shows:** it asks for each thing by its purpose, marks each name as the one expected, and checks the names the hand-off actually uses, so a call renamed during the run is still documented under its real name.
 
 ### Chat report
 
