@@ -17,6 +17,7 @@ These rules apply to every document the developer reviews. Each rule gives the r
   - in a proposal, every section that describes behavior or a choice: **Proposed experience**, **How it works** and **Compatibility & legacy**.
   - in a plan, each story: it opens with a walk-through of one concrete case on its main path, then states its rules, one acceptance scenario per rule.
   - in a plan, each design decision: it opens with a concrete case, then gives **How it works**, **Why it's built this way** and **Rejected**, and a **Consequence** only when later work is committed to one.
+  - an open question, in either document: it gives its case right after the question, as the **Questions** section sets out.
 - **Explain each term where it first appears, or use plain words instead.** The developer should not have to look a term up in another document to follow a sentence.
 - **One idea per sentence.** A sentence that carries two or three ideas makes the reader stop and pull them apart.
 - **Name who acts, on what, and when.** "It is updated" leaves the reader guessing which skill, person or server does the updating, and at what point. Naming all three removes the guess.
@@ -44,6 +45,23 @@ A chat report carries only what its document doesn't already hold, because the d
 | reviewer verdict | One plain-language sentence for the developer, naming what was checked and the most important finding, or that it is clean, with no item ids. |
 
 The checklist workflow can't read plugin files, so `workflows/checklist.js` holds its own copy of these three rules, and a change to either is made to both.
+
+## Questions
+
+An open question asks the developer for a choice only they can make. Every one has these parts, in this order:
+
+1. **The question**, written as a question.
+2. **A short concrete case** showing why it matters: one person, record or run, and what goes wrong or stays unclear for it.
+3. **Recommendation:** the option the writer would pick, with its reason.
+4. **The options**, labeled **Option A.**, **Option B.** and so on, each with its trade-off. The letters let the developer reply with as little as "Option B".
+5. **If ignored:** what happens if the developer does nothing.
+6. An empty `**Resolution:**` line, where the developer writes the answer.
+
+An unresolved review finding uses the same form, with its evidence placed right after the case. When only one fix is defensible, it gives that one recommended fix instead of options.
+
+The form has no **In plain terms** line, because the case does that job: a reader who has pictured one concrete case can act on the question without the codebase in their head.
+
+Every skill that writes a question into a document uses this form. Fold-resolutions leaves an unanswered entry in this form, unchanged.
 
 ## Examples
 
@@ -100,6 +118,29 @@ One story from the same plan, with its scenarios: cancelling a reservation, and 
 > - **AC-2.5** The lapse pass ends each overdue pickup as Lapsed, with exactly one notice, even with reservations off or two passes running at once.
 
 **What it shows:** it walks through one reservation's week, then states each rule once and names its edges in a clause, instead of one scenario per edge. The exact answer codes go under **Left for the checklist**.
+
+### Open question
+
+Two open questions from a proposal for load-testing the same app, to learn whether its server can serve 2,000 members at once on the day the city launches it.
+
+> **1. How much does one member do per minute?**
+> Say 2,000 members have the app open. Some are searching the catalogue, some are reserving a book, some are renewing a loan, and some have the app open but are doing nothing. The server's load depends on that mix, not on the 2,000. So before the test means anything, we need an estimate of how many searches, reservations and renewals an active member makes per minute, and what share of the 2,000 are active at once.
+> **Recommendation:** Option A, because we don't have the data to make the estimate precise.
+> **Option A.** Write the estimate down as an assumption we revisit later. It is quick to revise, but it may be wrong.
+> **Option B.** Wait for a precise figure. It is more trustworthy, but we lack the data, so the test can't start.
+> **If ignored:** the estimate is the largest source of error in the final number, and it would go unchecked.
+> **Resolution:**
+>
+> **2. Where should the test's metrics and dashboards live?**
+> We run a load test on Tuesday. When it finishes, the temporary server it ran on is destroyed. On Wednesday we run again and want to compare the two runs' graphs. Tuesday's graphs survive only if the tools that collect and display the measurements lived somewhere else.
+> **Recommendation:** Option B, because no one has to maintain it and production can use the same dashboards.
+> **Option A.** A small server that stays on all the time. Production can share it, but someone must maintain it.
+> **Option B.** A hosted dashboard plan. Production can share it, at a monthly fee.
+> **Option C.** Export each run's data to files. It costs nothing to keep, but production gets no dashboards from it.
+> **If ignored:** each run's graphs are lost with its server, and no two runs can be compared.
+> **Resolution:**
+
+**What it shows:** each question opens with one case, recommends an option with its reason, and letters the options, so a reply can be as short as "Option B".
 
 ### Chat report
 

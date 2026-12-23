@@ -166,19 +166,13 @@ The document is **settled** when a pass, including its fix check, ends with no o
 
 After the last pass, write three things into the document, in this order, after the body:
 
-1. **Open questions** — the `user-decision` findings, merged with the document's existing open questions. Aim for six or fewer; every entry must be a product, business, UX, scope or compatibility choice, or a defect in a locked decision. Each entry has:
-   - the question, as a question;
-   - **In plain terms:** one sentence a reader without the codebase in their head can act on — no class names, no decision or scenario ids, no jargon;
-   - the options and their trade-off;
-   - **Recommendation:** one option and why;
-   - **If ignored:** what happens if the user does nothing;
-   - an empty `**Resolution:**` line.
+1. **Open questions** — the `user-decision` findings, merged with the document's existing open questions. Aim for six or fewer; every entry must be a product, business, UX, scope or compatibility choice, or a defect in a locked decision. Each entry follows the writing guide's **Questions** form.
 
    Never use Open questions for notes.
 
-2. **Unresolved review findings** — fixable blockers and majors from pass 3, fix-check findings still open after the last pass that may apply majors, and findings where a specialist and the reviewer disagreed and the evidence did not settle it. Each has the same shape as an open question, with its evidence added. If there are none, omit the section.
+2. **Unresolved review findings** — fixable blockers and majors from pass 3, fix-check findings still open after the last pass that may apply majors, and findings where a specialist and the reviewer disagreed and the evidence did not settle it. Each follows the form the writing guide's **Questions** section gives for an unresolved finding, with its evidence after the case, and gives one recommended fix in place of options when only one fix is defensible. If there are none, omit the section.
 
-3. **What changed in review** — at most ten bullets, in plain language, grouped by section (Requirements first, then decisions, then the rest), each naming what changed and the one-line reason. Include what review removed as well as what it added. This is what the user reads instead of the sidecar; anyone wanting the full audit opens the sidecar.
+3. **What changed in review** — at most five bullets, in plain language, grouped by section (Requirements first, then decisions, then the rest), each naming what changed and the one-line reason. Include what review removed as well as what it added. This is what the user reads instead of the sidecar; anyone wanting the full audit opens the sidecar.
 
 When the loop runs as the last step of `/flow:proposal` or `/flow:plan-md`, it reports nothing in chat, because that skill reports the result. Run by hand, it reports in chat as the writing guide's **Budgets** section gives for review-loop's report.
 
