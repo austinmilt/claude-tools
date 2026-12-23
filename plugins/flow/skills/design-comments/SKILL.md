@@ -10,6 +10,8 @@ The user reviews mocks by commenting on the artifact. A comment is feedback on t
 
 Run this against the document at **$ARGUMENTS**. If no path was given, ask for one. `PROPOSAL*.md` is a proposal; its mocks are the low-fidelity artifacts linked from each **Surfaces** entry. `PLAN*.md` is a spec; its mocks are the high-fidelity mocks named in **Visual design**. The project's flow config (`.claude/flow.md`) names, under **Mocks**, how each kind is made and which specialist makes it.
 
+**Read the writing guide, `${CLAUDE_PLUGIN_ROOT}/writing-guide.md`, before you change anything: it governs how the document is worded, and this skill gives only what is specific to applying mock comments, such as its steps and its answers to comments.**
+
 Comments persist on the artifact, so this skill does not depend on any session having watched it. A session can still pick comments up live while it is watching the artifact, and it handles them the same way.
 
 ## Steps

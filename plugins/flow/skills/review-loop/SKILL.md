@@ -10,7 +10,9 @@ Harden the document at **$ARGUMENTS** before the user reviews it. The goal is th
 
 If no path was given, ask for one. Determine the document kind from the filename: `PROPOSAL*.md` → **proposal**, `PLAN*.md` → **plan** (a technical spec). For a plan, the focal domain is the flow config's **Domains** row whose directory holds it.
 
-**Read the project's flow config first: `.claude/flow.md`.** It names the design documents, non-negotiables, domains, specialists (the owners findings are routed to), mock methods and extra review checks. "The flow config" below means that file; pass its path to every reviewer and specialist you spawn.
+**Read the project's flow config first: `.claude/flow.md`.** It names the design documents, non-negotiables, domains, specialists (the owners findings are routed to), mock methods and extra review checks. "The flow config" below means that file; pass its path, and the writing guide's path below, to every reviewer and specialist you spawn.
+
+**Read the writing guide, `${CLAUDE_PLUGIN_ROOT}/writing-guide.md`, before you review or change anything: it governs how flow documents are worded, and this skill gives only what is specific to review, such as its passes, lenses, briefs and output format.**
 
 ## Why this exists
 
@@ -56,6 +58,7 @@ Every brief contains only:
 - the document path and kind (and focal domain, for a plan); for a plan, also the proposal's path if one exists;
 - the locked decisions list;
 - the **Minimum design** principles above;
+- the writing guide's path;
 - the lenses for that reviewer, and the severity definitions and output format below;
 - the titles of items already deferred to the user (from earlier passes and the document's existing **Open questions**), with the instruction not to re-raise them unless it has new evidence they are defective;
 - on passes 2 and 3, the changed-section list.
@@ -127,7 +130,7 @@ Then **cluster the fixable findings by mechanism**: findings that touch the same
 
 ### 3. Resolve the fixable findings
 
-Send each cluster's owner, in parallel across clusters, one brief holding: the cluster's findings with their evidence, the **whole document**, the locked decisions, the compatibility stance, and the **Minimum design** principles. Ask for one coherent revision covering the cluster, or a reasoned rejection of any finding in it. Fix `main`-owned clusters yourself.
+Send each cluster's owner, in parallel across clusters, one brief holding: the cluster's findings with their evidence, the **whole document**, the locked decisions, the compatibility stance, the **Minimum design** principles, and the writing guide's path. Ask for one coherent revision covering the cluster, or a reasoned rejection of any finding in it. Fix `main`-owned clusters yourself.
 
 Every revision states, alongside the change:
 - **Adds:** each new state, rule, exception, lock, timer, executor, thread, table, column, config value, event or mechanic the revision introduces — for each, its failure modes and where it sits in the stated concurrency model (plan) or which story or decision it serves (proposal); or "nothing".
@@ -145,7 +148,7 @@ On the **final pass** (pass 3, or the pass that settles the document), apply fix
 
 ### 4. Fix check
 
-When this pass applied any `blocker` or `major` fix, spawn one more fresh reviewer (`general-purpose`, `opus`, `high`) before the pass ends. Its brief holds the document path and kind, the locked decisions, the **Minimum design** principles, and the list of sections changed in this pass (ids only, never what changed or why). It is asked two things only: what do these sections now break or contradict elsewhere in the document, and does anything they introduced lack a requirement, locked decision or rule that needs it. Same output format, same evidence rule.
+When this pass applied any `blocker` or `major` fix, spawn one more fresh reviewer (`general-purpose`, `opus`, `high`) before the pass ends. Its brief holds the document path and kind, the locked decisions, the **Minimum design** principles, the writing guide's path, and the list of sections changed in this pass (ids only, never what changed or why). It is asked two things only: what do these sections now break or contradict elsewhere in the document, and does anything they introduced lack a requirement, locked decision or rule that needs it. Same output format, same evidence rule.
 
 Triage its findings as in step 2. Send each fixable one back to the specialist whose revision caused it, once, with the same brief shape as step 3, and apply the result. Do not run a second fix check: whatever is still open is logged and becomes a finding the next pass must address, or — if this was the last pass that may apply majors — an unresolved item. The fix check is part of its pass and does not count as one.
 

@@ -10,6 +10,8 @@ Drive the checklist at **$ARGUMENTS** until no item remains. If no path was give
 
 This skill is the unattended form of the per-round `flow:checklist` loop, where the main session relays each round and the user commits. Where the project's CLAUDE.md describes that attended loop, this skill wins: here the main session **does** fix review findings and **does** commit, and it does not stop after a round to wait for the user. Everything else in CLAUDE.md still binds — conventions, design constraints, never committing local working documents. Read the project's flow config (`.claude/flow.md`) for the domains' agents, full-suite commands and non-negotiables.
 
+**Read the writing guide, `${CLAUDE_PLUGIN_ROOT}/writing-guide.md`, before you write anything: it governs how this skill's ledger and report are worded, and this skill gives only what is specific to them, such as their sections and steps.**
+
 ## The goal
 
 Done means all of these hold:
@@ -83,7 +85,7 @@ Fix by spawning one agent of the item's domain with all of that item's findings,
 
 ### 4. Handle hand-off gaps
 
-For each `handoffGaps` entry: if the spec already defines what is missing, have the producer-domain agent add it, update the hand-off, and rerun the dry-run with a fresh consumer agent. If the spec does not define it, it is a true blocker.
+For each `handoffGaps` entry: if the spec already defines what is missing, have the producer-domain agent add it and update the hand-off, giving that agent the writing guide's path, and rerun the dry-run with a fresh consumer agent. If the spec does not define it, it is a true blocker.
 
 ### 5. Commit the round
 

@@ -1,6 +1,6 @@
 # Checklist authoring rules (base)
 
-Read by the `flow:plan-to-checklist` skill for every plan. The plan's domain may add its own rules in the file the flow config's **Checklist rules** column names; a domain rule wins where the two conflict. The domain's conventions file (its CLAUDE.md) and the root `CLAUDE.md` still govern code and test conventions.
+Read by the `flow:plan-to-checklist` skill for every plan. The plan's domain may add its own rules in the file the flow config's **Checklist rules** column names; a domain rule wins where the two conflict. The domain's conventions file (its CLAUDE.md) and the root `CLAUDE.md` still govern code and test conventions. A checklist is worded by the writing guide whose path plan-to-checklist passes; these rules give what is specific to a checklist.
 
 1. **Explore the codebase first.** Before writing checklist items, understand the current file structure, dependencies, and patterns. The spec deliberately carries no file inventory, so use the Explore agent to find every file its design touches (domain models, contracts, services, views, tests, schemas, configs, test data builders), the next free migration version where the domain has migrations, and every existing test the change will break (the regression surface — each entry is assigned to the item that updates it, never worked around with a nullable parameter or convenience overload). Checklist items must reference real file paths and real type/function names — never guess.
 

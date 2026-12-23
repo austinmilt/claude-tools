@@ -10,6 +10,8 @@ Fold the user's resolutions into the document at **$ARGUMENTS**. If no path was 
 
 The user has read the **Open questions** and **Unresolved review findings** sections and written an answer after some or all of the `**Resolution:**` lines. Your job is to make the document body say what those answers decided, so that nothing downstream needs the review sections.
 
+**Read the writing guide, `${CLAUDE_PLUGIN_ROOT}/writing-guide.md`, before you change anything: it governs how the document is worded, and this skill gives only what is specific to folding resolutions, such as its steps.**
+
 ## Process
 
 1. **Collect.** Read the document. For each entry under **Open questions** and **Unresolved review findings**, extract the question, its options and recommendation, and the resolution text. Classify each resolution:
@@ -19,7 +21,7 @@ The user has read the **Open questions** and **Unresolved review findings** sect
 
 2. **Answer the questions back, in chat, before touching the document.** For each, write a plain-language explanation of the defect and the choice — one short paragraph, no identifiers, with a concrete example of what goes wrong — and restate the options. Leave the entry in the document untouched. Do not guess at a decision the user has not made.
 
-3. **Apply the decided resolutions.** Group them by the specialist that owns the affected section (the same owners the review loop uses: an agent from the **Specialists** table in the project's flow config, `.claude/flow.md`, or the focal domain's agent) and send each owner, in parallel, its resolutions with the entry text and the sections they affect. Each returns targeted edits. Apply wording-only and consistency edits yourself. For every applied resolution:
+3. **Apply the decided resolutions.** Group them by the specialist that owns the affected section (the same owners the review loop uses: an agent from the **Specialists** table in the project's flow config, `.claude/flow.md`, or the focal domain's agent) and send each owner, in parallel, its resolutions with the entry text and the sections they affect, and the writing guide's path. Each returns targeted edits. Apply wording-only and consistency edits yourself. For every applied resolution:
    - update **every** section the decision touches — for a plan: Inherited decisions, Requirements (add, remove or reword the acceptance scenarios the decision changes), Design decisions, Data model and contracts, Flows, Test strategy, Compatibility, Scope; for a proposal: experience, Surfaces, mechanics, domain impact, compatibility, scope;
    - when the decision changes what a mocked surface shows or does, have the specialist that made the mock update it by the method the flow config's **Mocks** section names and republish to the same artifact so its link stays valid, and confirm the mock now agrees with the text;
    - record the decision as a one-line entry under the document's locked-decisions section (**Decisions taken in review** for a proposal; **Inherited decisions** for a plan, under a `Decided during spec review` subheading), in the user's words where they gave them;

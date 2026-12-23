@@ -16,6 +16,8 @@ Convert the spec at **$ARGUMENTS** into a `CHECKLIST.md`.
 - the domain's own rules, from the file the **Checklist rules** column names, if any (a domain rule wins over a base rule);
 - the domain's conventions file, which still governs code and test conventions.
 
+**Read the writing guide, `${CLAUDE_PLUGIN_ROOT}/writing-guide.md`, before you write anything: it governs how a checklist is worded, and this skill and its rules files give only what is specific to a checklist, such as its sections, items and steps.**
+
 If no argument was provided, default to `PLAN.md` in the project root. Read the plan file first. If it does not exist, tell the user and stop.
 
 ## Division of labor
@@ -61,7 +63,7 @@ The spec is a design document: requirements as acceptance scenarios, design deci
    - Organize each PR's items into parallel tracks where possible; parallel tracks must not touch the same files. Give the **Track map** a PR column and order its rows by PR, then, within a PR, so that the tracks the user should see land first come first — the workflow runs eligible items in Track map order when it caps a round.
    - **Write every track so it can be deleted whole the moment its last item completes.** A track preamble may only carry facts scoped to that track's own items. Anything that must outlive the track belongs in the Track map table, the Traceability table, or a top-level execution-notes section, and anything a *different* track needs must be restated in that track.
 
-7. **Gate the checklist with a fresh reviewer.** Spawn a reviewer with the Agent tool (`subagent_type: general-purpose`, `model: opus`, `effort: high`) that has seen none of the drafting. Give it only the spec path, the checklist path, the flow config path, the rules files you read, the PR split the user confirmed (with any rule departure the user chose), and these checks; it reads the code itself:
+7. **Gate the checklist with a fresh reviewer.** Spawn a reviewer with the Agent tool (`subagent_type: general-purpose`, `model: opus`, `effort: high`) that has seen none of the drafting. Give it only the spec path, the checklist path, the flow config path, the rules files you read, the writing guide's path, the PR split the user confirmed (with any rule departure the user chose), and these checks; it reads the code itself:
    - **Coverage:** every `AC` id in the spec, including the `AC-C.n` Consumer-contract scenarios, appears exactly once in the Traceability table, with a test item and an implementation item that both exist in the checklist; every row of the spec's **Consumer contract** table is built by some item (the RPC, route or field it names is created or changed by an item, or already exists); every hand-off in the spec's **Scope → Hand-offs** has its own hand-off item with a well-formed `**Hand-off:**` line; every design decision `Dn` is named on at least one item's `**Spec:**` line; every removal the spec's Compatibility section commits to has an item; the regression surface found in step 1 is assigned.
    - **Reality:** every existing file path, type and method an item names exists; every new path sits in the package the spec's design places it in; migration versions are free and contiguous.
    - **Self-containment:** no item depends on reading another item's text (grep for "as in", "same as", "see item", bare ids outside `**Depends on:**` and `**Spec:**` lines); every green-phase item names the artifact that specifies it.
