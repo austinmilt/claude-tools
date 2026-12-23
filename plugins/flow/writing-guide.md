@@ -27,6 +27,13 @@ These rules apply to every document the developer reviews. Each rule gives the r
 - **State rules, not instances.** A rule says what always holds, and it names the edges it covers in a clause ("even with two passes running at once"), rather than giving one scenario per case. The reviewer then checks a handful of rules instead of a long list of near-repeats. An edge no rule names goes on one line under **Left for the checklist**, so the reader can still see it was left out.
 - **An example written to illustrate a rule is invented, and it states as fact nothing the sources don't.** An invented case makes a rule easy to picture. But a reader may take any detail in it as true, so every detail presented as fact must come from the sources.
 
+## Documents agents execute
+
+These rules apply to the checklists and hand-offs an executing agent acts on. The agent reads them to act, not to approve, so each rule keeps the agent's work exact.
+
+- **State a procedure once, in the workflow, and give each item only its own facts.** The `flow:checklist` workflow already carries every step an item type repeats. A copy in each item adds words the agent must read and can drift from the workflow's version.
+- **A pull-request item carries its base, title, body and surfaces to audit, and the line `**Changes:** none expected`.** The base is the pull request it stacks on, by title, or the main branch. The body says what the pull request lands and why, in plain words. Each surface to audit comes with what it is and the production code expected to write it and read it, so the audit can still find it by purpose if its name changed. The item has no steps and no Verification section, because the workflow supplies both.
+
 ## Budgets
 
 A chat report carries only what its document doesn't already hold, because the developer reads the document next and should not read the same thing twice.
@@ -163,6 +170,32 @@ Two open questions from a proposal for load-testing the same app, to learn wheth
 > **Resolution:**
 
 **What it shows:** each question opens with one case, recommends an option with its reason, and letters the options, so a reply can be as short as "Option B".
+
+### Pull-request item
+
+The item that opens the pull request for the same app's work on placing a reservation.
+
+> ### P5.pr — Place a reservation: pull request
+>
+> **PR:** P5 — Place a reservation
+> **Agent:** backend
+> **Depends on:** P5.3
+> **Base:** the pull request titled `Reservation queue and pickup window`
+> **Title:** `Place a reservation`
+> **Body:**
+> > Adds `PlaceReservation`: the limit check, the queue position, the history entry and the placed event, all in one transaction.
+> >
+> > Stacks on the pull request "Reservation queue and pickup window".
+>
+> **Surfaces to audit:**
+> - `reservations.queue_position`, the column ordering the members waiting for the same title. `placeReservation` writes it. The return desk's `nextInQueue` reads it to choose who a returned copy is set aside for.
+> - `RESERVATION_PLACED` and `RESERVATION_CANCELLED`, the history entries recording a reservation's start and its cancellation. Placing writes the first and cancelling writes the second.
+> - `ReservationPlacedEvent`. Placing publishes it. Nothing reads it yet, because the pickup notice subscribes in a later pull request; the event's doc comment says so. This is the one allowed gap.
+> - The `PlaceReservation` RPC, and the new factories for the refusals it raises.
+>
+> **Changes:** none expected
+
+**What it shows:** it keeps only this pull request's facts, because the workflow carries the procedure, and says what each surface is and which code writes and reads it, so the audit knows what to look for.
 
 ### Chat report
 
