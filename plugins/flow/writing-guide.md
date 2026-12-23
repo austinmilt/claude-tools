@@ -83,6 +83,8 @@ The form has no **In plain terms** line, because the case does that job: a reade
 
 Every skill that writes a question into a document uses this form. Fold-resolutions leaves an unanswered entry in this form, unchanged.
 
+A question asked in the dialog, with the AskUserQuestion tool, uses a compact form, because the dialog may be all the developer sees and it has no room for a **Resolution:** line. The question text carries the question, the short concrete case and the recommendation with its reason. The option labels carry the letters, **Option A.**, **Option B.** and so on, with the recommended option first; each option's description gives its trade-off. Plan-to-checklist's gap questions and checklist-goal's blockers use this form.
+
 ## Examples
 
 Each example is one passage written by these rules, followed by a line naming what it shows. Names and details are invented.
