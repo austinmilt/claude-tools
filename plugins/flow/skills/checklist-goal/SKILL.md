@@ -26,11 +26,11 @@ Keep looping until the goal holds or a true blocker stops you. Never declare don
 
 ## Stop-and-ask rule
 
-You run unattended, so the bar for your own judgment is **"would the user, reading the spec, have made the same call without hesitation?"** If yes, decide, log it (step 0's ledger), and move on. If no, it is a true blocker: stop, and ask with `AskUserQuestion` — the question standing on its own (the item, what is wrong, the options, your recommendation first). After the answer, log it and resume the loop.
+You run unattended, so the bar for your own judgment is **"would the user, reading the spec, have made the same call without hesitation?"** If yes, decide, log it (step 0's ledger), and move on. If no, it is a true blocker: stop, and ask with `AskUserQuestion`, in the compact dialog form the writing guide's **Questions** section gives. The question text stands on its own: it names the item, gives what is wrong as its case, and gives your recommendation with its reason. The options are labeled **Option A.**, **Option B.** and so on, with your recommendation first. After the answer, log it and resume the loop.
 
 True blockers:
 
-- The item and its spec disagree, or the spec is silent, on something that changes behavior, data, a contract, or a user-facing surface.
+- The item and its spec disagree, or the spec is silent, on something that changes behavior, data, a contract, or a user-facing surface. Behavior an item states as a gap answer or decision, saying it was decided at checklist creation, counts as spec: it is neither a disagreement nor a silence.
 - A fix would require a design decision the spec does not settle, would break a non-negotiable (the flow config's **Non-negotiables**, privacy), or would loosen/delete a test, scenario or validation to make it pass.
 - A hand-off gap whose fix needs a new contract (RPC, route, field, error code) the spec does not define.
 - Verification still fails after two fix attempts on the same item, or the failure looks environmental (database down, missing credential, toolchain) rather than code.
