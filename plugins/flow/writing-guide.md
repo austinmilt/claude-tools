@@ -38,6 +38,11 @@ A chat report carries only what its document doesn't already hold, because the d
 | plan-to-checklist's report | The checklist's path; each gate finding still open; and the next command: the `flow:checklist` workflow with the checklist's path, or `/flow:checklist-goal <path>`. |
 | fold-resolutions' report | The document's path; its number of open questions and, when there are any, of unresolved findings still in it; each resolution it refused because it conflicts with a locked decision, with that decision; and the next command. That is `/flow:plan-md` per domain for a settled proposal, `/flow:plan-to-checklist <path>` for a settled plan, or a rerun of `/flow:fold-resolutions <path>` once the remaining resolutions are filled in. |
 | design-comments' report | The document's path; its number of open questions and, when there are any, of unresolved findings; each mock change the designer could not make; and the next command. That is `/flow:fold-resolutions <path>` while any open question remains. Otherwise it is the next stage: `/flow:plan-md` for the producer domain after a proposal, or `/flow:plan-to-checklist <path>` after a plan. |
+| round digest row (the checklist workflow) | The verification result and the review verdict first, then the item, what landed, files, spec sections, mock, deviations and hand-off dry-run, leaving out empty fields. |
+| what landed (the implementer's summary) | One plain-language sentence saying what now exists that did not before, written for the developer reading the digest. |
+| reviewer verdict | One plain-language sentence for the developer, naming what was checked and the most important finding, or that it is clean, with no item ids. |
+
+The checklist workflow can't read plugin files, so `workflows/checklist.js` holds its own copy of these three rules, and a change to either is made to both.
 
 ## Examples
 

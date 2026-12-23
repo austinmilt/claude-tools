@@ -423,25 +423,29 @@ const statusLine = needsLook.length === 0
 // relayInstructions travel with the result so any repository's main session relays the round the same way.
 const relayInstructions = [
   'Relay this round to the user as follows, and do not commit, push, fix findings or start the next round.',
-  '1. The round summary: one entry per `digest` row, in the order given — item, spec sections, mock, what landed, files, verification, review verdict, deviations, hand-off dry-run (omit null fields).',
+  '1. The round summary: one entry per `digest` row, in the order given — verification, review verdict, item, what landed, files, spec sections, mock, deviations, hand-off dry-run (omit null fields).',
   '2. The commit groups from each `completed[].commitGroups`, verbatim in this format: "Group N" / "message: <message>" / "files:" / one path per line.',
   '3. Every `completed[].review` with verdict "concerns", prominently and most severe first, with its issues; then every `handoffGaps` entry (each is a producer change the consumer needs).',
   '4. The items in `deferredToNextRound`, by id (say which halted on a failure, from `haltedByFailure`).',
   '5. End the message with `statusLine` verbatim as its own final line, with nothing after it.',
 ].join('\n')
 
+// This script can't read plugin files, so it keeps its own copy of three wordings: the one-sentence
+// whatLanded in RESULT_SCHEMA, the one-sentence oneLiner verdict in REVIEW_SCHEMA, and the digest's
+// field order below. The plugin's writing-guide.md states the same rules in its budget table, so a
+// change to either is made to both.
 // digest: one compact row per item, in the order the items ran, for the main session to relay to the user verbatim.
 return {
   relayInstructions,
   statusLine,
   digest: completed.map(r => ({
-    item: `${r.itemId}: ${r.item.title}`,
-    spec: r.item.spec || null,
-    mock: r.item.mock || null,
-    whatLanded: r.whatLanded || null,
-    files: (r.commitGroups || []).flatMap(g => g.files),
     verification: r.verificationPassed ? 'passed' : 'FAILED',
     review: r.review ? `${r.review.verdict}: ${r.review.oneLiner || ''}` : null,
+    item: `${r.itemId}: ${r.item.title}`,
+    whatLanded: r.whatLanded || null,
+    files: (r.commitGroups || []).flatMap(g => g.files),
+    spec: r.item.spec || null,
+    mock: r.item.mock || null,
     deviations: r.deviations || null,
     handoffDryRun: r.dryRun ? r.dryRun.oneLiner : null,
   })),
