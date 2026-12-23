@@ -15,10 +15,13 @@ These rules apply to every document the developer reviews. Each rule gives the r
 
 - **Open with a concrete case, then state the rule or choice the case shows.** A reader who has just pictured one person doing one thing can follow the general rule that comes next. A rule stated first, in the abstract, often has to be read twice. This applies to:
   - in a proposal, every section that describes behavior or a choice: **Proposed experience**, **How it works** and **Compatibility & legacy**.
+  - in a plan, each story: it opens with a walk-through of one concrete case on its main path, then states its rules, one acceptance scenario per rule.
+  - in a plan, each design decision: it opens with a concrete case, then gives **How it works**, **Why it's built this way** and **Rejected**, and a **Consequence** only when later work is committed to one.
 - **Explain each term where it first appears, or use plain words instead.** The developer should not have to look a term up in another document to follow a sentence.
 - **One idea per sentence.** A sentence that carries two or three ideas makes the reader stop and pull them apart.
 - **Name who acts, on what, and when.** "It is updated" leaves the reader guessing which skill, person or server does the updating, and at what point. Naming all three removes the guess.
 - **Put each claim's reason next to it.** A reason given in a later section is a reason the reader has to go and find. Placed beside the claim, it lets the reader judge the claim on the spot.
+- **State rules, not instances.** A rule says what always holds, and it names the edges it covers in a clause ("even with two passes running at once"), rather than giving one scenario per case. The reviewer then checks a handful of rules instead of a long list of near-repeats. An edge no rule names goes on one line under **Left for the checklist**, so the reader can still see it was left out.
 - **An example written to illustrate a rule is invented, and it states as fact nothing the sources don't.** An invented case makes a rule easy to picture. But a reader may take any detail in it as true, so every detail presented as fact must come from the sources.
 
 ## Examples
@@ -36,3 +39,43 @@ A **Compatibility & legacy** section from a proposal for a public library's app,
 > - **The day we deploy.** Servers are replaced one at a time, so for a while an old server may handle her requests. An old server doesn't know that a returned copy can be set aside for someone. With reservations open, a copy set aside for her could be lent to the next person at the desk through an old server. So reservations ship switched off. An operator turns them on only once every server runs the new release and the forced update is live.
 
 **What it shows:** it pictures one member before any rule, explains each term (set-aside copy, forced update, rolling replacement) where it first appears, and gives each rule its reason in the same bullet.
+
+### Plan decision
+
+A design decision from the same app's backend plan: how a member learns that a book she reserved is ready to collect.
+
+> **D4 — The pickup notice**
+>
+> A member reserves a novel that is out on loan. On Thursday the borrower returns it, and the desk sets the copy aside for her while she is at work. When she next opens the app, the Reservations tab shows "1", and the reservation says which branch is holding the copy and until when. This decision is how that "1" gets there and how it goes away.
+>
+> **How it works.** When the copy is set aside, the reservation code announces a "copy set aside" event that names only the reservation. The notice code, which lives apart from reservations, hears the event, asks the reservation code who the member is, and writes one notice for her. If the event is delivered twice, she still has one notice. The notice itself holds no details: the Reservations tab reads them from the reservation. The same happens when a set-aside copy lapses uncollected. When she cancels a reservation herself, she gets no notice. When she opens the Reservations tab, the app receives the ids of her unseen notices, shows them, and tells the server which ones it showed. Only those are cleared.
+>
+> **Why it's built this way.**
+> - Suppose another of her reserved books is set aside a moment after the app loaded the tab. If the app cleared "everything up to now", that notice could vanish unseen. Clearing by id leaves it for next time.
+> - Later features, such as due-date reminders, will add their own notices to the same list. Keeping it apart from reservations lets them use it without changing reservation code.
+>
+> **Rejected.**
+> - Counting her ready reservations since a "last seen" time. It is smaller, but the approved proposal chose the listening design.
+> - Clearing notices whenever the app reads the Reservations tab. If the read were retried after a dropped connection, she would lose notices she never saw.
+>
+> *Satisfies:* AC-2.4, AC-5.1–AC-5.5
+
+**What it shows:** it opens with one returned book, says what happens in plain words, and puts each reason in a case. It names no row lock or database clause; those go under **Left for the checklist**.
+
+### Scenario set
+
+One story from the same plan, with its scenarios: cancelling a reservation, and a set-aside copy that is never collected.
+
+> **S2 — Cancelling and lapsing**
+>
+> *As a member, I want to cancel a reservation at any time, and want a copy I never collect to go back on its own, so that a book is never stuck on the reservations shelf.*
+>
+> **A week of one reservation.** A member's reserved book is set aside for her on Monday. Set-aside copies wait 5 days. On Wednesday she changes her mind and cancels. The copy can be lent straight away, the reservation leaves her Reservations tab, and she gets no notice. Had she left it, the pickup deadline would pass on Saturday. From that moment no one can collect it under her name. A few minutes later the lapse pass, a background job every server runs, ends it: the Reservations tab shows it as Lapsed, and she gets one notice.
+>
+> - **AC-2.1** A member's cancellation frees the copy at once, removes the reservation from the Reservations tab, writes no notice, and works with reservations off.
+> - **AC-2.2** Cancelling a reservation that already ended reports how it ended: already collected, or still Lapsed.
+> - **AC-2.3** Only the member can cancel. Anyone else is told the reservation is unavailable.
+> - **AC-2.4** A set-aside copy past its pickup deadline can no longer be collected under the reservation.
+> - **AC-2.5** The lapse pass ends each overdue pickup as Lapsed, with exactly one notice, even with reservations off or two passes running at once.
+
+**What it shows:** it walks through one reservation's week, then states each rule once and names its edges in a clause, instead of one scenario per edge. The exact answer codes go under **Left for the checklist**.
