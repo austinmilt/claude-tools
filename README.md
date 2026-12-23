@@ -6,10 +6,12 @@ A Claude Code plugin marketplace. It currently holds one plugin, **`flow`**.
 
 A spec-driven feature flow, where each stage needs less of your attention than the one before:
 
-1. **`/flow:proposal <feature>`** writes `PROPOSAL.md`, a PRD-level document with user stories, surfaces and low-fidelity mocks, the impact on each domain, and the compatibility stance. You review it closely.
-2. **`/flow:plan-md <proposal or request>`** writes `<domain>/PLAN-<feature>.md`, a technical spec for one domain. It holds Given/When/Then acceptance scenarios, design decisions and contracts, plus a consumer contract when other domains build against this one. You review it moderately.
-3. **`/flow:plan-to-checklist <plan>`** writes `CHECKLIST-<feature>.md`, a set of TDD-ordered, parallel-tracked items grouped into small stacked PRs, with a traceability table. You confirm the PR split; a fresh reviewer gates the rest, and you do not review the items.
-4. **`flow:checklist` workflow** runs a few items per round. Each item gets an implementer agent and then an adversarial reviewer. When a hand-off is written, a consumer agent dry-runs it. You commit between rounds.
+1. **`/flow:proposal <feature>`** writes `PROPOSAL.md`, a PRD-level document. You review its user stories, surfaces and low-fidelity mocks, a Domain impact table, and the compatibility stance, all within 4,000 words, or 6,000 with a stated reason. Each open question opens with a case, recommends an option and letters the options, so your reply can be as short as "Option B". You review it closely.
+2. **`/flow:plan-md <proposal or request>`** writes `<domain>/PLAN-<feature>.md`, a technical spec for one domain. It holds stories that each walk through one case and then state their rules, design decisions that each open with a case, and contracts, plus a consumer contract when other domains build against this one. It closes with a list of the details it leaves for the checklist. The plan fits within 10,000 words, or 12,000 with a stated reason. A plan too large for that is split into parts before it is written, and you choose the split. You review it moderately.
+3. **`/flow:plan-to-checklist <plan>`** writes `CHECKLIST-<feature>.md`, a set of TDD-ordered, parallel-tracked items grouped into small stacked PRs, with a traceability table. You answer any question about behavior that the plan left out and that someone could observe, and you confirm the PR split. A fresh reviewer gates the rest, and you do not review the items.
+4. **`flow:checklist` workflow** runs a few items per round. Each item gets an implementer agent and then an adversarial reviewer. When a hand-off is written, a consumer agent dry-runs it. Each round's summary leads with every item's verification result and review verdict. You, or `/flow:checklist-goal`, commit between rounds. The last item of each PR pushes the branch and opens its pull request.
+
+Every skill writes and reviews by the plugin's writing guide, [`plugins/flow/writing-guide.md`](plugins/flow/writing-guide.md), which holds the wording rules, the word budgets and the form open questions take.
 
 These skills support the stages:
 
