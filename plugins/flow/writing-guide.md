@@ -48,7 +48,7 @@ A chat report carries only what its document doesn't already hold, because the d
 
 The checklist workflow can't read plugin files, so `workflows/checklist.js` holds its own copy of these three rules, and a change to either is made to both.
 
-Nothing raises a budget past its upper limit.
+Nothing raises a budget past its upper limit. So a plan whose drafted stories show it would pass 12,000 words is divided into parts before any design is written.
 
 - **The reason line** is one line directly under the document's title, `**Length:** <reason>`, saying why the document needs more than its base budget. It raises the budget to its upper limit and no further.
 - **The body** is the whole document minus the three review sections (**Open questions**, **Unresolved review findings** and **What changed in review**), every mermaid diagram, and **Left for the checklist**.
