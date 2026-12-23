@@ -36,6 +36,7 @@ Comments persist on the artifact, so this skill does not depend on any session h
    - Update every section it touches. For a proposal, that is the experience, **Surfaces**, the mechanics, the domain impact and the scope. For a plan, it is the Requirements (add, remove or reword the acceptance scenarios), the Design decisions, the data model and contracts, the Flows and the Test strategy.
    - Add a one-line entry under the document's locked-decisions section, citing the user's comment in the user's words: **Decisions taken in review** for a proposal, or **Inherited decisions** under a `Decided from mock comments` subheading for a plan.
    - When a decision would need a field, route or mechanic the contract does not carry, it becomes an **Open question** for the user, in the writing guide's **Questions** form. Do not widen the contract.
+   - After folding the decisions, count the body with the command the writing guide's **Budgets** section gives. When it is over budget, the report says so. Never cut text to fit, because the developer approved it.
 
 5. **Conflicts and questions do not change the mock.**
    - A conflict becomes an **Open question** in the document. It follows the writing guide's **Questions** form, its case stating both the locked decision and the comment, so it goes through `/flow:fold-resolutions`.

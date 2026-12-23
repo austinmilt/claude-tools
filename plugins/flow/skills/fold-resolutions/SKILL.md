@@ -29,7 +29,7 @@ The user has read the **Open questions** and **Unresolved review findings** sect
 
 4. **Strip what is resolved.** Delete every entry whose resolution was applied. If **Open questions** is now empty, delete the section. Delete **Unresolved review findings** when empty. Delete **What changed in review** whenever every entry in both sections has been applied, and delete the review sidecar (`<document-name>.review.md`) at the same time. If entries remain (questions back, empty resolutions), leave those sections and the sidecar in place and say so. An entry left in place stays in the writing guide's **Questions** form, unchanged. In a plan, **Left for the checklist** is part of the body, not a review section: never strip it.
 
-5. **Check conformance.** For a plan, verify that every line under **Inherited decisions** is still implemented by the design and pinned by at least one acceptance scenario after the edits. Fix drift you introduced; report drift you found that predates this run.
+5. **Check conformance and length.** For a plan, verify that every line under **Inherited decisions** is still implemented by the design and pinned by at least one acceptance scenario after the edits. Fix drift you introduced; report drift you found that predates this run. Then count the body with the command the writing guide's **Budgets** section gives. When it is over budget, the report says so. Never cut text to fit, because the developer approved it.
 
 ## Report
 

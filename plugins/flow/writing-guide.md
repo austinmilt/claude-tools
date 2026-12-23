@@ -33,6 +33,8 @@ A chat report carries only what its document doesn't already hold, because the d
 
 | Document or report | Budget or contents |
 |---|---|
+| proposal | The body gets 4,000 words, or 6,000 with a reason line. Its **Domain impact** is one table row per domain. |
+| plan | The body gets 10,000 words, or 12,000 with a reason line. |
 | proposal's report | One line: "The proposal is written to `<path>`. There are N open questions." When there are unresolved findings, the line names them too, as in "There are 4 open questions and 1 unresolved finding." Then anything that exists only in chat. No next command. |
 | plan-md's report | The same line for the plan: "The plan is written to `<path>`. There are N open questions.", naming the unresolved findings too when there are any. When the plan has a **Visual design**, one more line tells the developer to comment on its frames and then run `/flow:design-comments <plan-path>`. Then anything that exists only in chat. No next command. |
 | review-loop's report | Nothing when `/flow:proposal` or `/flow:plan-md` runs the loop, because that skill reports the result. Run by hand: the document's path; its number of open questions and, when there are any, of unresolved findings; and the next command. That is `/flow:fold-resolutions <path>` while any question or finding remains. Otherwise it is the next stage: `/flow:plan-md` for the producer domain after a proposal, or `/flow:plan-to-checklist <path>` after a plan. |
@@ -45,6 +47,24 @@ A chat report carries only what its document doesn't already hold, because the d
 | reviewer verdict | One plain-language sentence for the developer, naming what was checked and the most important finding, or that it is clean, with no item ids. |
 
 The checklist workflow can't read plugin files, so `workflows/checklist.js` holds its own copy of these three rules, and a change to either is made to both.
+
+Nothing raises a budget past its upper limit.
+
+- **The reason line** is one line directly under the document's title, `**Length:** <reason>`, saying why the document needs more than its base budget. It raises the budget to its upper limit and no further.
+- **The body** is the whole document minus the three review sections (**Open questions**, **Unresolved review findings** and **What changed in review**), every mermaid diagram, and **Left for the checklist**.
+- **The count** is always made with this command, run with the Bash tool, and never estimated. Replace `<path>` with the document's path:
+
+```
+awk '{ sub(/\r$/, "") }
+  fence { if ($0 ~ /^```/) fence = 0; next }
+  /^```mermaid/ { fence = 1; next }
+  /^# |^## / { skip = ($0 == "## Open questions" || $0 == "## Unresolved review findings" || $0 == "## What changed in review" || $0 == "## Left for the checklist") }
+  !skip' "<path>" | wc -w
+```
+
+It drops each of those four sections from its heading to the next `#` or `##` heading, and each mermaid block with both its fence lines. It ignores Windows line endings, and uses only POSIX awk, so it runs the same in Git Bash, macOS and Linux.
+
+When the body is over budget after folding, fold-resolutions' and design-comments' reports each also carry the overrun, with the count and the budget.
 
 ## Questions
 
