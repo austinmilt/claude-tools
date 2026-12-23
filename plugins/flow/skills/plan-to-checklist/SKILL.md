@@ -80,4 +80,4 @@ The spec is a design document: requirements as acceptance scenarios, design deci
 
 Write the checklist to `CHECKLIST.md` next to the plan file (or `CHECKLIST-<suffix>.md` if the plan file has a suffix, e.g. `PLAN-profile-customization.md` produces `CHECKLIST-profile-customization.md`).
 
-After writing, report a short summary — ten lines or fewer: item count, the PR count with each PR's title and scenarios on one line, track count and their names, the acceptance-scenario count and confirmation that every one traces to a test item, the hand-off items and the consumers they serve, the regression-surface size, the gate's result (passes run, findings fixed, anything left), and the command to run the first round (`flow:checklist` workflow with the file path).
+After writing, report in chat as the writing guide's **Budgets** section gives for plan-to-checklist's report.

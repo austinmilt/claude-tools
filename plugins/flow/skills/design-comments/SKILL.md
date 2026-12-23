@@ -49,9 +49,4 @@ Comments persist on the artifact, so this skill does not depend on any session h
 
    Resolve the thread when the comment is fully handled. Leave it open when it waits on the user.
 
-7. **Report in chat:**
-   - How many comments of each kind there were.
-   - The decisions folded in, one line each with the section changed.
-   - The new open questions.
-   - Anything the designer could not do.
-   - The gallery or mock link.
+7. Report in chat as the writing guide's **Budgets** section gives for design-comments' report.

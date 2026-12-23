@@ -122,6 +122,4 @@ Never write a root-level `PLAN-<feature>.md` in a multi-domain project — root-
 
 ## After writing
 
-Report to the user, in this order: where to look first (the **Requirements** section — story count, scenario count, and any scenario that pins a locked decision in a way they should confirm — and, when there is a **Visual design**, its gallery link, with a reminder that the user reviews it by commenting on the frames and then running `/flow:design-comments <plan-path>` in any session); for a producer, the **Consumer contract** row count per consumer and any row left as an open question; for a consumer, any **Contract gap**; the design decisions in one line each; the compatibility stance and any debt deliberately taken on; then the review loop's result (passes run, settled or not, pointing at **What changed in review**); then the open questions and unresolved findings, most severe first, each with its plain-terms line.
-
-Once the user has filled in `**Resolution:**` lines, run `/flow:fold-resolutions <plan-path>` to apply them and strip the review machinery. Once the spec is approved, suggest `/flow:plan-to-checklist <plan-path>` as the next step. Do not create the checklist yourself.
+Report in chat as the writing guide's **Budgets** section gives for plan-md's report. Do not create the checklist yourself.

@@ -26,6 +26,19 @@ These rules apply to every document the developer reviews. Each rule gives the r
 - **State rules, not instances.** A rule says what always holds, and it names the edges it covers in a clause ("even with two passes running at once"), rather than giving one scenario per case. The reviewer then checks a handful of rules instead of a long list of near-repeats. An edge no rule names goes on one line under **Left for the checklist**, so the reader can still see it was left out.
 - **An example written to illustrate a rule is invented, and it states as fact nothing the sources don't.** An invented case makes a rule easy to picture. But a reader may take any detail in it as true, so every detail presented as fact must come from the sources.
 
+## Budgets
+
+A chat report carries only what its document doesn't already hold, because the developer reads the document next and should not read the same thing twice.
+
+| Document or report | Budget or contents |
+|---|---|
+| proposal's report | One line: "The proposal is written to `<path>`. There are N open questions." When there are unresolved findings, the line names them too, as in "There are 4 open questions and 1 unresolved finding." Then anything that exists only in chat. No next command. |
+| plan-md's report | The same line for the plan: "The plan is written to `<path>`. There are N open questions.", naming the unresolved findings too when there are any. When the plan has a **Visual design**, one more line tells the developer to comment on its frames and then run `/flow:design-comments <plan-path>`. Then anything that exists only in chat. No next command. |
+| review-loop's report | Nothing when `/flow:proposal` or `/flow:plan-md` runs the loop, because that skill reports the result. Run by hand: the document's path; its number of open questions and, when there are any, of unresolved findings; and the next command. That is `/flow:fold-resolutions <path>` while any question or finding remains. Otherwise it is the next stage: `/flow:plan-md` for the producer domain after a proposal, or `/flow:plan-to-checklist <path>` after a plan. |
+| plan-to-checklist's report | The checklist's path; each gate finding still open; and the next command: the `flow:checklist` workflow with the checklist's path, or `/flow:checklist-goal <path>`. |
+| fold-resolutions' report | The document's path; its number of open questions and, when there are any, of unresolved findings still in it; each resolution it refused because it conflicts with a locked decision, with that decision; and the next command. That is `/flow:plan-md` per domain for a settled proposal, `/flow:plan-to-checklist <path>` for a settled plan, or a rerun of `/flow:fold-resolutions <path>` once the remaining resolutions are filled in. |
+| design-comments' report | The document's path; its number of open questions and, when there are any, of unresolved findings; each mock change the designer could not make; and the next command. That is `/flow:fold-resolutions <path>` while any open question remains. Otherwise it is the next stage: `/flow:plan-md` for the producer domain after a proposal, or `/flow:plan-to-checklist <path>` after a plan. |
+
 ## Examples
 
 Each example is one passage written by these rules, followed by a line naming what it shows. Names and details are invented.
@@ -81,3 +94,11 @@ One story from the same plan, with its scenarios: cancelling a reservation, and 
 > - **AC-2.5** The lapse pass ends each overdue pickup as Lapsed, with exactly one notice, even with reservations off or two passes running at once.
 
 **What it shows:** it walks through one reservation's week, then states each rule once and names its edges in a clause, instead of one scenario per edge. The exact answer codes go under **Left for the checklist**.
+
+### Chat report
+
+What plan-md says in chat when it finishes the same app's backend plan.
+
+> The plan is written to `backend/PLAN-reservations.md`. There are 4 open questions and 2 unresolved findings.
+
+**What it shows:** it gives only the path and the counts. The stories, decisions, review result and questions are already in the plan, and the developer reads them there.

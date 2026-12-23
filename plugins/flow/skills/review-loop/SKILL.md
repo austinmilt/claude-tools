@@ -180,7 +180,7 @@ After the last pass, write three things into the document, in this order, after 
 
 3. **What changed in review** — at most ten bullets, in plain language, grouped by section (Requirements first, then decisions, then the rest), each naming what changed and the one-line reason. Include what review removed as well as what it added. This is what the user reads instead of the sidecar; anyone wanting the full audit opens the sidecar.
 
-Then report to the user in chat: how many passes ran and whether the document settled or hit the limit; counts applied, rejected and deferred; the word count before and after the loop; the open questions and unresolved items, most severe first, each with its plain-terms line.
+When the loop runs as the last step of `/flow:proposal` or `/flow:plan-md`, it reports nothing in chat, because that skill reports the result. Run by hand, it reports in chat as the writing guide's **Budgets** section gives for review-loop's report.
 
 When the user has filled in the resolutions, `/flow:fold-resolutions <document-path>` applies them and deletes the three review sections and the sidecar. The review machinery never reaches `/flow:plan-to-checklist` or a per-domain `/flow:plan-md`.
 

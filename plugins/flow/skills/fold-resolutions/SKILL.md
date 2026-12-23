@@ -33,6 +33,6 @@ The user has read the **Open questions** and **Unresolved review findings** sect
 
 ## Report
 
-Five to ten lines: how many resolutions were applied, which sections changed (one phrase each), the questions back you answered in chat, anything left unresolved and why, and the next command — `/flow:plan-md` per domain for a settled proposal, `/flow:plan-to-checklist <path>` for a settled plan.
+Report in chat as the writing guide's **Budgets** section gives for fold-resolutions' report.
 
 The document and its sidecar are local working documents; nothing here is committed.
