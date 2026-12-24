@@ -7,6 +7,7 @@ export const meta = {
     { title: 'Implement', detail: 'Execute eligible items one at a time, in Track map order', model: 'sonnet' },
     { title: 'Review', detail: 'Adversarially verify each item before the next one starts' },
     { title: 'Dry-run', detail: 'Have each consumer agent try to build its surfaces from a hand-off the round wrote' },
+    { title: 'Commit', detail: 'Commit and push a pull-request item\'s own full-suite fix once its review is clean' },
   ],
 }
 
@@ -113,6 +114,29 @@ const DRY_RUN_SCHEMA = {
     oneLiner: { type: 'string', description: 'One plain-language sentence for the user: how many surfaces were walked and the most important gap, or that the hand-off is complete' },
   },
   required: ['gaps', 'oneLiner'],
+  additionalProperties: false,
+}
+
+const COMMIT_SCHEMA = {
+  type: 'object',
+  properties: {
+    commits: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          sha: { type: 'string', description: 'The short SHA of the commit' },
+          message: { type: 'string', description: 'The commit message subject line' },
+        },
+        required: ['sha', 'message'],
+        additionalProperties: false,
+      },
+      description: 'The commits made, in order. Empty when nothing was committed.',
+    },
+    pushed: { type: 'boolean', description: 'Whether the branch was pushed after the commits' },
+    notes: { type: 'string', description: 'Why a commit or the push did not happen, or empty string' },
+  },
+  required: ['commits', 'pushed', 'notes'],
   additionalProperties: false,
 }
 
@@ -256,7 +280,7 @@ ${specContext}${mockContext(item)}## Instructions
    a. **Preflight.** If the working tree holds uncommitted changes outside the local working documents (PROPOSAL, PLAN, CHECKLIST, HANDOFF, TEST_PLAN files and \`*.goal-log.md\`), or the current branch is the main branch, push nothing and report verification as failed.
    b. **Wiring audit, whenever the item lists surfaces.** Run it before pushing. For each surface under **Surfaces to audit**, grep that production (non-test) code both writes it and reads it, at the writer and reader the item names. When a surface's name no longer appears in the code, find it by the purpose the item states for it; a surface that was renamed but is still written and read is no gap. If any surface lacks its production writer or reader, push nothing, report the gap in \`notes\`, and report verification as failed. Do not fix it yourself.
    c. **Push the branch and open the pull request** against the effective base (below), using the item's **Base**, **Title** and **Body**.
-   d. **Run the full suite, always,** right after the PR is open, so the PR's CI build and the local suite run at the same time. Its command is the **Full-suite command** in the flow config's **Domains** row whose directory holds "${checklistPath}". When that command is empty or starts with "none", run nothing: report the suite as skipped, with the reason the flow config gives after "none" (or that it gives none), and that does not fail the item. Never wait on, poll or watch the PR's CI checks (no \`gh pr checks\`, no \`--watch\`). If the suite fails, fix whatever the PR broke, rerun it until green, and report the files you changed in your commit groups: they are committed and pushed after this round. Report verification as failed only when the suite stays red.
+   d. **Run the full suite, always,** right after the PR is open, so the PR's CI build and the local suite run at the same time. Its command is the **Full-suite command** in the flow config's **Domains** row whose directory holds "${checklistPath}". When that command is empty or starts with "none", run nothing: report the suite as skipped, with the reason the flow config gives after "none" (or that it gives none), and that does not fail the item. Never wait on, poll or watch the PR's CI checks (no \`gh pr checks\`, no \`--watch\`). If the suite fails, fix whatever the PR broke, rerun it until green, and report the files you changed in your commit groups: once the review comes back clean, this workflow commits and pushes them itself. Fix only a failure that has one clear fix. When fixing it needs a decision the item and the spec do not settle (choosing between viable approaches, changing behavior, or loosening, skipping or deleting a test), make no fix: describe the failure and the options in \`notes\` and report verification as failed. Report verification as failed also when the suite stays red.
    **Retarget past merged bases first — this overrides how the item text finds its base:** the base the item names may already have been merged further down the stack since the checklist was written, so it may no longer be open. Resolve the effective base before creating the PR:
    1. Find the base pull request in ANY state, never only open ones. If the item names the base by pull request title, look it up with \`gh pr list --state all --search 'in:title "<title>"' --json number,title,state,headRefName,baseRefName\` and keep the one whose title matches exactly. If it names a branch, use \`gh pr list --head <branch> --state all --json number,state,headRefName,baseRefName\` (newest first). An item whose own lookup searches only open pull requests and finds none has NOT failed: do this lookup instead.
    2. If that pull request is open, or the named branch has no pull request, the effective base is its branch. If it is merged, move to its \`baseRefName\` and repeat with that branch (\`gh pr list --head <branch> --state merged --json baseRefName --jq '.[0].baseRefName'\`) until reaching a branch with no merged pull request, or the repository's default branch (\`gh repo view --json defaultBranchRef --jq .defaultBranchRef.name\`). If PR 2 was merged into PR 1's branch, PR 3's base becomes PR 1's branch; if PRs 1 and 2 were both merged into the default branch, PR 3's base becomes the default branch.
@@ -374,6 +398,32 @@ Report only real gaps — needs that would force a producer change. Do not desig
   )
 }
 
+// A pull-request item whose agent fixed the full suite on its own, and whose review came back with no
+// finding, needs nothing from the user, so its fix is committed and pushed here rather than left for them.
+// A fix the review flagged, or a failure that needed a decision (the implementer then fails verification),
+// is left uncommitted for the user.
+function commitPrFix(reviewed, item) {
+  const groups = (reviewed.commitGroups || []).filter(g => (g.files || []).length > 0)
+  if (!item.isPrItem || !reviewed.verificationPassed || groups.length === 0) return null
+  if (!reviewed.review || reviewed.review.verdict !== 'approve' || (reviewed.review.issues || []).length > 0) return null
+  return agent(
+    `The full suite of a pull-request branch failed after its pull request was opened. An agent fixed it, the suite is green again and a reviewer approved the fix. Commit the fix and push the branch.
+
+## Commit groups
+
+${groups.map((g, n) => `Group ${n + 1}\nmessage: ${g.message}\nfiles:\n${g.files.join('\n')}`).join('\n\n')}
+
+## Instructions
+
+1. Run \`git branch --show-current\`. If it is the main branch, commit nothing and report why in \`notes\`.
+2. Commit each group in order. Stage only its listed files, by explicit path (never \`git add -A\` or \`git add .\`), and never stage the local working documents (PROPOSAL, PLAN, CHECKLIST, HANDOFF, TEST_PLAN files, \`*.review.md\`, \`*.goal-log.md\`). Skip a group whose files have no changes.
+3. Write each message in the repository's existing commit style (\`git log --oneline -10\`), starting from the group's message, and follow the user's own instructions about commit messages and trailers in the CLAUDE.md files and memory. Never reference a checklist, plan, spec, item id or PR id in a message.
+4. Push the current branch with \`git push\`, never with force. If the push is refused, push nothing else and report why in \`notes\`.
+5. Do not run tests, and do not wait on or watch the pull request's CI checks.`,
+    { label: `commit ${item.id} suite fix`, phase: 'Commit', model: 'sonnet', effort: 'low', schema: COMMIT_SCHEMA }
+  )
+}
+
 // A failed or dead implementer stops the round: later items would otherwise build on a broken tree
 // and misattribute its errors to themselves. Review concerns do not stop it; they surface in the digest.
 const results = []
@@ -390,6 +440,11 @@ for (let i = 0; i < selected.length; i++) {
   const reviewed = (await reviewItem(impl, item)) || { ...impl, item, review: null }
   if (impl.verificationPassed && item.handoffPath && item.handoffConsumer) {
     reviewed.dryRun = (await dryRunHandoff(item)) || { gaps: [{ surface: item.handoffPath, need: 'dry-run', missing: 'The dry-run agent returned no result' }], oneLiner: 'The hand-off dry-run did not complete.' }
+  }
+  const committed = await commitPrFix(reviewed, item)
+  if (committed) {
+    reviewed.autoCommitted = committed
+    log(`${item.id}: committed ${committed.commits.length} suite fix commit(s)${committed.pushed ? ' and pushed' : '; push did not happen'}`)
   }
   results.push(reviewed)
   if (!impl.verificationPassed) {
@@ -418,16 +473,17 @@ if (flagged.length > 0) {
 // statusLine: the at-a-glance last line of the round summary. An item needs a look unless its reviewer
 // approved it with no issues of any severity, ignoring gaps a pending item closes as written; an unreviewed item needs a look too.
 // A hand-off with consumer gaps needs a look too: the producer is not done until they are closed.
-const needsLook = completed.filter(r => !r.review || r.review.verdict !== 'approve' || (r.review.issues || []).some(i => !i.deferredToItem) || (r.dryRun && r.dryRun.gaps.length > 0))
+// A suite fix the workflow tried to commit and push but could not needs a look too.
+const needsLook = completed.filter(r => !r.review || r.review.verdict !== 'approve' || (r.review.issues || []).some(i => !i.deferredToItem) || (r.dryRun && r.dryRun.gaps.length > 0) || (r.autoCommitted && !r.autoCommitted.pushed))
 const statusLine = needsLook.length === 0
   ? 'APPROVED'
   : `NITS & BLOCKERS on ${needsLook.map(r => r.itemId).join(', ')}`
 
 // relayInstructions travel with the result so any repository's main session relays the round the same way.
 const relayInstructions = [
-  'Relay this round to the user as follows, and do not commit, push, fix findings or start the next round.',
+  'Relay this round to the user as follows, and do not commit, push, fix findings or start the next round yourself.',
   '1. The round summary: one entry per `digest` row, in the order given — verification, review verdict, item, what landed, files, spec sections, mock, deviations, hand-off dry-run (omit null fields).',
-  '2. The commit groups from each `completed[].commitGroups`, verbatim in this format: "Group N" / "message: <message>" / "files:" / one path per line.',
+  '2. The commit groups from each `completed[].commitGroups`, verbatim in this format: "Group N" / "message: <message>" / "files:" / one path per line. For an item with `autoCommitted`, list its commits (SHA and message) instead and say they were committed and pushed, or give `autoCommitted.notes` when the push did not happen.',
   '3. Every `completed[].review` with verdict "concerns", prominently and most severe first, with its issues; then every `handoffGaps` entry (each is a producer change the consumer needs).',
   '4. The items in `deferredToNextRound`, by id (say which halted on a failure, from `haltedByFailure`).',
   '5. End the message with `statusLine` verbatim as its own final line, with nothing after it.',
@@ -463,6 +519,7 @@ return {
     trackPruned: r.trackPruned || null,
     itemText: r.review && r.review.verdict === 'concerns' ? (r.item.fullText || null) : null,
     review: r.review || null,
+    autoCommitted: r.autoCommitted || null,
     notes: r.notes || null,
   })),
   deferredToNextRound: [...halted, ...deferred].map(i => i.id),
